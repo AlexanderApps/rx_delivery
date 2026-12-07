@@ -48,7 +48,24 @@
   "cb5",
   "packed_at",
   "out_at",
-  "delivered_at"
+  "delivered_at",
+  "sb_proof",
+  "received_by",
+  "id_checked",
+  "collected_amount",
+  "collected_method",
+  "recorded_by",
+  "cb6",
+  "photo",
+  "signature",
+  "proof_lat",
+  "proof_lng",
+  "sb_failed",
+  "failure_reason",
+  "failed_at",
+  "cb7",
+  "failure_note",
+  "return_doc"
  ],
  "fields": [
   {
@@ -322,6 +339,114 @@
    "fieldtype": "Datetime",
    "label": "Delivered At",
    "read_only": 1
+  },
+  {
+   "fieldname": "sb_proof",
+   "fieldtype": "Section Break",
+   "label": "At the Door",
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:['Delivered','Failed','Returned'].includes(doc.status)"
+  },
+  {
+   "fieldname": "received_by",
+   "fieldtype": "Data",
+   "label": "Received By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "id_checked",
+   "fieldtype": "Check",
+   "label": "ID Checked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "collected_amount",
+   "fieldtype": "Currency",
+   "label": "Collected",
+   "options": "currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "collected_method",
+   "fieldtype": "Select",
+   "label": "Collected As",
+   "options": "\nCash\nMoMo\nNot collected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "recorded_by",
+   "fieldtype": "Link",
+   "label": "Recorded By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb6",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "photo",
+   "fieldtype": "Attach Image",
+   "label": "Photo",
+   "read_only": 1
+  },
+  {
+   "fieldname": "signature",
+   "fieldtype": "Attach Image",
+   "label": "Signature",
+   "read_only": 1
+  },
+  {
+   "fieldname": "proof_lat",
+   "fieldtype": "Float",
+   "label": "At (Latitude)",
+   "precision": "6",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "proof_lng",
+   "fieldtype": "Float",
+   "label": "At (Longitude)",
+   "precision": "6",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "sb_failed",
+   "fieldtype": "Section Break",
+   "label": "Not Delivered",
+   "depends_on": "eval:doc.failure_reason"
+  },
+  {
+   "fieldname": "failure_reason",
+   "fieldtype": "Select",
+   "label": "Reason",
+   "options": "\nNot home\nWrong address\nRefused\nCouldn't pay\nUnreachable\nOther",
+   "read_only": 1
+  },
+  {
+   "fieldname": "failed_at",
+   "fieldtype": "Datetime",
+   "label": "Failed At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb7",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "failure_note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "read_only": 1
+  },
+  {
+   "fieldname": "return_doc",
+   "fieldtype": "Dynamic Link",
+   "label": "Return",
+   "options": "source_type",
+   "read_only": 1
   }
  ],
  "permissions": [
@@ -371,7 +496,7 @@
  "sort_field": "creation",
  "sort_order": "DESC",
  "track_changes": 1,
- "modified": "2026-12-07 18:00:00.000000",
+ "modified": "2026-12-07 20:00:00.000000",
  "owner": "Administrator",
  "creation": "2026-12-07 18:00:00.000000",
  "modified_by": "Administrator",

@@ -23,6 +23,11 @@ class RxCourier(Document):
 			frappe.throw(_("A share of the fee is a percentage between 0 and 100."))
 
 	def on_update(self):
+		if self.user and self.records == "Driver page" and not self.disabled:
+			from rx_delivery.driver import COURIER_ROLE
+
+			if frappe.db.exists("Role", COURIER_ROLE) and COURIER_ROLE not in frappe.get_roles(self.user):
+				frappe.get_doc("User", self.user).add_roles(COURIER_ROLE)  # the driver page
 		self.driver = sync_driver(self)
 		if not self.vehicle:
 			self.vehicle = make_vehicle(self)

@@ -1,6 +1,6 @@
 import frappe
 
-ROLES = {"Rx Dispatcher": 1}  # role -> desk access
+ROLES = {"Rx Dispatcher": 1, "Rx Courier": 0}  # role -> desk access (couriers: the driver page only)
 # what a dispatcher works with besides the app's own doctypes
 PERMS = {
 	"Delivery Trip": ("read", "write", "create", "submit", "cancel", "delete", "print", "email", "report"),

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>{{ title }}</title>
+<style>
+:root { --bg:#f3f4f6; --card:#fff; --ink:#111827; --mut:#6b7280; --line:#e5e7eb; --pri:#2563eb; --ok:#16a34a; --okbg:#f0fdf4; --bad:#b91c1c; --badbg:#fef2f2; --warn:#b45309; --warnbg:#fffbeb; --cold:#1d4ed8; --coldbg:#eff6ff; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0b0b0d; --card:#18181b; --ink:#f4f4f5; --mut:#a1a1aa; --line:#27272a; --okbg:#052e16; --badbg:#2a0a0a; --warnbg:#2a1d05; --coldbg:#172554; --cold:#93c5fd; --warn:#fbbf24; --ok:#4ade80; --bad:#fca5a5; } }
+* { box-sizing: border-box; }
+body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); -webkit-tap-highlight-color:transparent; }
+header { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:.75rem; padding:calc(.75rem + env(safe-area-inset-top)) 1rem .75rem; background:var(--card); border-bottom:1px solid var(--line); }
+header h1 { flex:1; margin:0; font-size:1.05rem; }
+header small { display:block; color:var(--mut); font-weight:400; font-size:.8rem; }
+.pill { padding:.15rem .55rem; border-radius:999px; font-size:.72rem; font-weight:700; background:var(--line); color:var(--mut); white-space:nowrap; }
+.pill.warn { background:var(--warnbg); color:var(--warn); } .pill.ok { background:var(--okbg); color:var(--ok); } .pill.bad { background:var(--badbg); color:var(--bad); } .pill.cold { background:var(--coldbg); color:var(--cold); }
+.icon-btn { width:2.5rem; height:2.5rem; border:1px solid var(--line); border-radius:.75rem; background:var(--card); color:var(--ink); font-size:1.1rem; }
+main { padding:1rem; max-width:640px; margin:0 auto; padding-bottom:calc(2rem + env(safe-area-inset-bottom)); }
+.trip h2 { font-size:.85rem; color:var(--mut); font-weight:600; margin:1.25rem .25rem .6rem; text-transform:uppercase; letter-spacing:.04em; }
+.stop { background:var(--card); border:1px solid var(--line); border-radius:1rem; padding:1rem; margin-bottom:.75rem; }
+.stop.done { opacity:.7; padding:.75rem 1rem; }
+.stop .top { display:flex; gap:.6rem; align-items:flex-start; }
+.num { flex:none; width:1.8rem; height:1.8rem; border-radius:999px; display:grid; place-items:center; background:var(--pri); color:#fff; font-weight:700; font-size:.85rem; }
+.done .num { background:var(--ok); } .done.failed .num { background:var(--bad); }
+.who { flex:1; min-width:0; } .who b { display:block; font-size:1rem; } .who span { color:var(--mut); font-size:.85rem; }
+.where { margin:.6rem 0 .2rem; } .where div + div { color:var(--mut); font-size:.88rem; }
+.items { color:var(--mut); font-size:.82rem; white-space:pre-line; margin:.35rem 0; }
+.tags { display:flex; flex-wrap:wrap; gap:.35rem; margin:.5rem 0; }
+.acts { display:grid; grid-template-columns:repeat(4,1fr); gap:.4rem; margin:.6rem 0 .5rem; }
+.acts a, .acts button { display:flex; flex-direction:column; align-items:center; gap:.15rem; padding:.55rem .25rem; border:1px solid var(--line); border-radius:.75rem; background:transparent; color:var(--ink); font-size:.72rem; font-weight:600; text-decoration:none; }
+.acts svg { width:1.25rem; height:1.25rem; }
+.main-acts { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+.btn { padding:.85rem 1rem; border:1px solid var(--line); border-radius:.85rem; background:var(--card); color:var(--ink); font-size:.95rem; font-weight:700; }
+.btn.pri { background:var(--ok); border-color:var(--ok); color:#fff; } .btn.no { color:var(--bad); }
+.btn:disabled { opacity:.5; }
+.empty { text-align:center; color:var(--mut); padding:3rem 1rem; }
+.sheet-bg { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center; }
+.sheet { width:100%; max-width:640px; max-height:92vh; overflow:auto; background:var(--card); border-radius:1.25rem 1.25rem 0 0; padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+.sheet h3 { margin:.25rem 0 1rem; font-size:1.1rem; }
+.f { display:block; margin-bottom:.9rem; font-size:.82rem; font-weight:600; color:var(--mut); }
+.f input[type=text], .f input[type=number], .f textarea { display:block; width:100%; margin-top:.35rem; padding:.75rem .85rem; border:1px solid var(--line); border-radius:.75rem; background:var(--bg); color:var(--ink); font-size:1rem; }
+.seg { display:flex; gap:.4rem; margin-top:.35rem; flex-wrap:wrap; }
+.seg button { flex:1; min-width:30%; padding:.7rem .5rem; border:1px solid var(--line); border-radius:.75rem; background:var(--bg); color:var(--ink); font-weight:600; }
+.seg button.on { border-color:var(--pri); background:var(--pri); color:#fff; }
+.check { display:flex; gap:.6rem; align-items:center; padding:.75rem .85rem; border:1px solid var(--line); border-radius:.75rem; margin-bottom:.9rem; font-weight:600; }
+.check input { width:1.3rem; height:1.3rem; }
+.photo { display:flex; gap:.6rem; align-items:center; }
+.photo img { width:4.5rem; height:4.5rem; object-fit:cover; border-radius:.6rem; }
+canvas.sig { display:block; width:100%; height:150px; margin-top:.35rem; border:1px dashed var(--line); border-radius:.75rem; background:#fff; touch-action:none; }
+.row { display:flex; justify-content:space-between; align-items:center; }
+.link { background:none; border:0; color:var(--pri); font-weight:600; font-size:.82rem; padding:0; }
+.toast { position:fixed; left:50%; bottom:calc(1.25rem + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:30; padding:.7rem 1rem; border-radius:.75rem; background:#111827; color:#fff; font-size:.9rem; max-width:90vw; }
+.toast.bad { background:#b91c1c; }
+</style>
+</head>
+<body>
+<header>
+	<h1>{{ title }}<small id="sub"></small></h1>
+	<span id="net" class="pill" hidden></span>
+	<button class="icon-btn" id="refresh" aria-label="Refresh">↻</button>
+</header>
+<main id="main">{% if not linked %}<div class="empty">Your account isn't linked to a courier yet. Ask the pharmacy to add you on Rx Courier.</div>{% endif %}</main>
+<script>
+window.csrf_token = "{{ csrf_token }}";
+(() => {
+	const linked = {{ 1 if linked else 0 }};
+	if (!linked) return;
+	const $ = (s, r = document) => r.querySelector(s);
+	const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+	const money = (v, cur) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "GHS" }).format(+v || 0); } catch (e) { return (+v || 0).toFixed(2); } };
+	const M = "rx_delivery.driver.";
+	const QKEY = "rx_driver_queue", DKEY = "rx_driver_runs";
+	const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+	const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Phone storage is full: send what's waiting first.", true); } };
+	let data = load(DKEY, null);
+	let queue = load(QKEY, []);
+
+	function toast(text, bad) {
+		document.querySelector(".toast")?.remove();
+		const el = document.createElement("div");
+		el.className = "toast" + (bad ? " bad" : "");
+		el.textContent = text;
+		document.body.appendChild(el);
+		setTimeout(() => el.remove(), 4000);
+	}
+	async function call(method, args) {
+		let r;
+		try {
+			r = await fetch(`/api/method/${M}${method}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.csrf_token, Accept: "application/json" }, body: JSON.stringify(args || {}) });
+		} catch (e) { const err = new Error("offline"); err.net = true; throw err; }
+		const j = await r.json().catch(() => ({}));
+		if (r.status >= 502 || r.status === 0) { const err = new Error("offline"); err.net = true; throw err; }
+		if (!r.ok) {
+			let msg = "Something went wrong.";
+			try { msg = JSON.parse(JSON.parse(j._server_messages || "[]")[0] || "{}").message || j.exception || msg; } catch (e) {}
+			throw new Error(String(msg).replace(/<[^>]+>/g, ""));
+		}
+		return j.message;
+	}
+
+	// ---- what's waiting to be sent --------------------------------------------------------
+	let flushing = false;
+	async function flush() {
+		if (flushing || !queue.length) return net();
+		flushing = true;
+		try {
+			while (queue.length) {
+				const a = queue[0];
+				try {
+					await call(a.method, a.args);
+				} catch (e) {
+					if (e.net) break;
+					toast(`${a.label}: ${e.message}`, true); // refused: not worth retrying
+				}
+				queue.shift();
+				keep(QKEY, queue);
+			}
+		} finally {
+			flushing = false;
+			net();
+			if (!queue.length && navigator.onLine) refresh(true);
+		}
+	}
+	function net() {
+		const el = $("#net");
+		const n = queue.length;
+		el.hidden = navigator.onLine && !n;
+		el.className = "pill " + (navigator.onLine ? "warn" : "bad");
+		el.textContent = !navigator.onLine ? (n ? `Offline · ${n} to send` : "Offline") : `${n} sending…`;
+	}
+
+	// ---- the list ---------------------------------------------------------------------------
+	async function refresh(quiet) {
+		try {
+			data = await call("my_runs");
+			keep(DKEY, data);
+		} catch (e) {
+			if (!e.net) return ($("#main").innerHTML = `<div class="empty">${esc(e.message)}</div>`);
+			if (!quiet) toast("Offline: showing your last list.");
+		}
+		render();
+	}
+	const ICONS = {
+		call: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+		wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>',
+		way: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>',
+		map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+	};
+	function render() {
+		$("#sub").textContent = data?.courier || "";
+		const trips = data?.trips || [];
+		if (!trips.length) return ($("#main").innerHTML = `<div class="empty">No runs right now. When the pharmacy sends you out, your stops show here.</div>`);
+		$("#main").innerHTML = trips
+			.map((t) => {
+				const open = t.stops.filter((s) => s.status === "Out for delivery").length;
+				return `<section class="trip"><h2>${esc(t.name)} · ${open ? `${open} to go` : "all done"}</h2>${t.stops.map((s) => stopHtml(s, t)).join("")}</section>`;
+			})
+			.join("");
+		for (const b of document.querySelectorAll("[data-act]")) b.onclick = () => act(b.dataset.act, b.dataset.name);
+		net();
+	}
+	function stopHtml(s, t) {
+		const done = s.status !== "Out for delivery";
+		const tags = [];
+		if (s.payment === "Collect on delivery" && +s.amount_to_collect) tags.push(`<span class="pill warn">Collect ${esc(money(s.amount_to_collect, s.currency))}</span>`);
+		else tags.push(`<span class="pill">Paid</span>`);
+		if (s.controlled) tags.push(`<span class="pill bad">Check ID · get their name</span>`);
+		if (s.cold_chain) tags.push(`<span class="pill cold">Keep cold</span>`);
+		if (done)
+			return `<div class="stop done ${s.status === "Delivered" ? "" : "failed"}"><div class="top"><span class="num">${s.status === "Delivered" ? "✓" : "!"}</span>
+				<div class="who"><b>${esc(s.customer_name)}</b><span>${esc(s.status === "Delivered" ? `Delivered${s.received_by ? " to " + s.received_by : ""}` : `Not delivered: ${s.failure_reason || ""}`)}</span></div></div></div>`;
+		const q = s.latitude && s.longitude ? `${s.latitude},${s.longitude}` : s.gps_code || s.address_text;
+		const way = encodeURIComponent(`Hello ${s.customer_name}, this is ${data.courier} from ${t.company_name}. I'm on my way with your order.`);
+		return `<div class="stop"><div class="top"><span class="num">${s.idx}</span>
+			<div class="who"><b>${esc(s.customer_name)}</b><span>${esc(s.phone || "")}</span></div></div>
+			<div class="where">${s.address_text ? `<div>${esc(s.address_text)}</div>` : ""}${s.landmark ? `<div>${esc(s.landmark)}</div>` : ""}${s.gps_code ? `<div>GPS ${esc(s.gps_code)}</div>` : ""}</div>
+			<div class="items">${esc(s.items_summary || "")}</div>
+			<div class="tags">${tags.join("")}</div>
+			${s.notes ? `<div class="items">${esc(s.notes)}</div>` : ""}
+			<div class="acts">
+				<a href="tel:${esc(s.phone || "")}">${ICONS.call}Call</a>
+				<a href="https://wa.me/${esc(s.wa)}" target="_blank" rel="noopener">${ICONS.wa}WhatsApp</a>
+				<a href="https://wa.me/${esc(s.wa)}?text=${way}" target="_blank" rel="noopener">${ICONS.way}On my way</a>
+				<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q || "")}" target="_blank" rel="noopener">${ICONS.map}Map</a>
+			</div>
+			<div class="main-acts"><button class="btn no" data-act="failed" data-name="${esc(s.name)}">Not delivered</button>
+				<button class="btn pri" data-act="delivered" data-name="${esc(s.name)}">Delivered</button></div></div>`;
+	}
+	const stopOf = (name) => (data?.trips || []).flatMap((t) => t.stops).find((s) => s.name === name);
+
+	// ---- the sheets ---------------------------------------------------------------------------
+	function sheet(html) {
+		const bg = document.createElement("div");
+		bg.className = "sheet-bg";
+		bg.innerHTML = `<div class="sheet">${html}</div>`;
+		bg.addEventListener("click", (e) => e.target === bg && bg.remove());
+		document.body.appendChild(bg);
+		return bg;
+	}
+	function where() {
+		return new Promise((res) => {
+			if (!navigator.geolocation) return res({});
+			navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res({}), { timeout: 4000, maximumAge: 60000 });
+		});
+	}
+	function shrink(file) {
+		return new Promise((res, rej) => {
+			const img = new Image();
+			img.onload = () => {
+				const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+				const c = document.createElement("canvas");
+				c.width = Math.round(img.width * k);
+				c.height = Math.round(img.height * k);
+				c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+				URL.revokeObjectURL(img.src);
+				res(c.toDataURL("image/jpeg", 0.7));
+			};
+			img.onerror = rej;
+			img.src = URL.createObjectURL(file);
+		});
+	}
+	function pad(canvas) {
+		const ctx = canvas.getContext("2d");
+		let drawing = false, used = false;
+		const fit = () => { const r = canvas.getBoundingClientRect(); canvas.width = r.width * devicePixelRatio; canvas.height = r.height * devicePixelRatio; ctx.scale(devicePixelRatio, devicePixelRatio); ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.strokeStyle = "#111827"; };
+		fit();
+		const pos = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+		canvas.onpointerdown = (e) => { drawing = used = true; canvas.setPointerCapture(e.pointerId); ctx.beginPath(); ctx.moveTo(...pos(e)); };
+		canvas.onpointermove = (e) => { if (!drawing) return; ctx.lineTo(...pos(e)); ctx.stroke(); };
+		canvas.onpointerup = () => (drawing = false);
+		return { clear: () => { ctx.clearRect(0, 0, canvas.width, canvas.height); used = false; }, get: () => (used ? canvas.toDataURL("image/png") : null) };
+	}
+
+	function act(kind, name) {
+		const s = stopOf(name);
+		if (!s) return;
+		if (kind === "failed") return failedSheet(s);
+		const collect = s.payment === "Collect on delivery" && +s.amount_to_collect;
+		const bg = sheet(`<h3>Delivered: ${esc(s.customer_name)}</h3>
+			${collect ? `<div class="f">Payment (${esc(money(s.amount_to_collect, s.currency))} to collect)<div class="seg" data-seg="method"><button type="button" data-v="Cash">Cash</button><button type="button" data-v="MoMo">MoMo</button><button type="button" data-v="Not collected">Not paid</button></div></div>
+				<label class="f">Amount collected<input type="number" inputmode="decimal" name="amount" value="${esc(s.amount_to_collect)}"></label>` : ""}
+			<label class="f">Who received it${s.controlled ? " *" : ""}<input type="text" name="received_by" autocomplete="off" placeholder="Their name"></label>
+			${s.controlled ? `<label class="check"><input type="checkbox" name="id"> I checked their ID</label>` : ""}
+			<div class="f"><div class="row"><span>Photo (optional)</span></div><div class="photo"><label class="btn" style="flex:1;text-align:center">Take photo<input type="file" accept="image/*" capture="environment" name="photo" hidden></label><img hidden alt=""></div></div>
+			<div class="f"><div class="row"><span>Signature (optional)</span><button type="button" class="link" data-clear>Clear</button></div><canvas class="sig"></canvas></div>
+			<button class="btn pri" style="width:100%" data-ok>Delivered</button>`);
+		let method = null, photo = null;
+		for (const b of bg.querySelectorAll("[data-seg] button"))
+			b.onclick = () => {
+				method = b.dataset.v;
+				bg.querySelectorAll("[data-seg] button").forEach((x) => x.classList.toggle("on", x === b));
+				const a = $("[name=amount]", bg);
+				if (method === "Not collected") a.value = 0;
+				else if (!+a.value) a.value = s.amount_to_collect;
+			};
+		const sig = pad($("canvas.sig", bg));
+		$("[data-clear]", bg).onclick = () => sig.clear();
+		$("[name=photo]", bg).onchange = async (e) => {
+			const f = e.target.files?.[0];
+			if (!f) return;
+			photo = await shrink(f);
+			const img = $(".photo img", bg);
+			img.src = photo;
+			img.hidden = false;
+		};
+		$("[data-ok]", bg).onclick = async () => {
+			const received_by = $("[name=received_by]", bg).value.trim();
+			if (collect && !method) return toast("How did they pay?", true);
+			if (s.controlled && (!received_by || !$("[name=id]", bg).checked)) return toast("Controlled drugs: check their ID and write their name.", true);
+			const pos = await where();
+			const args = { name, received_by, id_checked: s.controlled ? 1 : 0, collected_method: collect ? method : null, collected_amount: collect ? +$("[name=amount]", bg).value || 0 : null, photo, signature: sig.get(), ...pos };
+			bg.remove();
+			send("delivered", args, `${s.customer_name}: delivered`);
+			s.status = "Delivered";
+			s.received_by = received_by;
+			keep(DKEY, data);
+			render();
+		};
+	}
+	function failedSheet(s) {
+		const bg = sheet(`<h3>Not delivered: ${esc(s.customer_name)}</h3>
+			<div class="f">Why?<div class="seg" data-seg="reason">${data.reasons.map((r) => `<button type="button" data-v="${esc(r)}">${esc(r)}</button>`).join("")}</div></div>
+			<label class="f">What happened<textarea name="note" rows="2"></textarea></label>
+			<button class="btn no" style="width:100%" data-ok>Not delivered</button>`);
+		let reason = null;
+		for (const b of bg.querySelectorAll("[data-seg] button"))
+			b.onclick = () => {
+				reason = b.dataset.v;
+				bg.querySelectorAll("[data-seg] button").forEach((x) => x.classList.toggle("on", x === b));
+			};
+		$("[data-ok]", bg).onclick = async () => {
+			const note = $("[name=note]", bg).value.trim();
+			if (!reason) return toast("Pick a reason.", true);
+			if (reason === "Other" && !note) return toast("Say what happened.", true);
+			const pos = await where();
+			bg.remove();
+			send("failed", { name: s.name, reason, note, ...pos }, `${s.customer_name}: not delivered`);
+			s.status = "Failed";
+			s.failure_reason = reason;
+			keep(DKEY, data);
+			render();
+		};
+	}
+	function send(method, args, label) {
+		queue.push({ method, args, label });
+		keep(QKEY, queue);
+		toast(navigator.onLine ? `${label}.` : `${label}: saved, sent when you're back online.`);
+		flush();
+	}
+
+	$("#refresh").onclick = () => (queue.length ? flush() : refresh());
+	addEventListener("online", flush);
+	addEventListener("offline", net);
+	setInterval(flush, 30000);
+	render();
+	flush().then(() => refresh(true));
+})();
+</script>
+</body>
+</html>

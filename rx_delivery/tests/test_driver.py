@@ -1,0 +1,117 @@
+import base64
+
+import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, nowdate
+
+from rx_delivery import delivery, driver, trips
+
+PNG = "data:image/png;base64," + base64.b64encode(
+	bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000" "1f15c4890000000d49444154789c6360000002000154a24f5b0000000049454e44ae426082")
+).decode()
+
+
+class TestDriver(IntegrationTestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+		self.company = frappe.db.get_value("Company", {}, "name")
+		self.customer = frappe.db.get_value("Customer", {"disabled": 0}, "name")
+		self.item = frappe.db.get_value("Item", {"disabled": 0, "is_sales_item": 1, "has_variants": 0, "is_stock_item": 1}, "name")
+		self.user = self.make_user("_rxt_rider@example.com")
+		self.courier = frappe.get_doc(
+			{"doctype": "Rx Courier", "courier_name": "_RxT Rider", "kind": "External rider", "phone": "0241112222", "user": self.user}
+		).insert()
+		self.address = frappe.get_doc(
+			{"doctype": "Address", "address_title": "_RxT", "address_line1": "1 Road", "city": "Accra", "country": "Ghana", "links": [{"link_doctype": "Customer", "link_name": self.customer}]}
+		).insert().name
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def make_user(self, email):
+		if not frappe.db.exists("User", email):
+			frappe.get_doc({"doctype": "User", "email": email, "first_name": email.split("@")[0], "send_welcome_email": 0, "user_type": "Website User"}).insert(ignore_permissions=True)
+		return email
+
+	def out(self, n=1, controlled=0):
+		"""n deliveries on a submitted trip with the test courier."""
+		names = []
+		for _ in range(n):
+			so = frappe.get_doc(
+				{"doctype": "Sales Order", "company": self.company, "customer": self.customer, "transaction_date": nowdate(), "delivery_date": add_days(nowdate(), 1),
+				 "items": [{"item_code": self.item, "qty": 1, "rate": 20, "delivery_date": add_days(nowdate(), 1)}]}
+			).insert()
+			so.submit()
+			name = delivery.create_from("Sales Order", so.name)
+			frappe.db.set_value("Rx Delivery", name, {"address": self.address, "controlled": controlled, "checked_by": "Administrator" if controlled else None})
+			names.append(name)
+		trip = frappe.get_doc("Delivery Trip", trips.make_trip(names, self.courier.name))
+		trip.submit()
+		return trip, names
+
+	def test_courier_gets_the_role_and_their_runs(self):
+		self.assertIn(driver.COURIER_ROLE, frappe.get_roles(self.user))
+		trip, names = self.out(2)
+		frappe.set_user(self.user)
+		runs = driver.my_runs()
+		self.assertEqual([t.name for t in runs["trips"]], [trip.name])
+		self.assertEqual([s.name for s in runs["trips"][0].stops], names)
+		self.assertTrue(runs["trips"][0].stops[0].wa.startswith("233"))
+
+	def test_delivered_with_proof(self):
+		trip, (name,) = self.out()
+		frappe.set_user(self.user)
+		with self.assertRaisesRegex(frappe.ValidationError, "how it was paid"):
+			driver.delivered(name, received_by="Ama")
+		driver.delivered(name, received_by="Ama", collected_method="MoMo", collected_amount=20, photo=PNG, signature=PNG)
+		frappe.set_user("Administrator")
+		d = frappe.get_doc("Rx Delivery", name)
+		self.assertEqual((d.status, d.received_by, d.collected_method, d.collected_amount, d.recorded_by), ("Delivered", "Ama", "MoMo", 20, self.user))
+		self.assertTrue(d.photo and d.signature)
+		self.assertTrue(frappe.db.get_value("File", {"file_url": d.photo}, "is_private"))
+		trip.reload()
+		self.assertEqual((trip.delivery_stops[0].visited, trip.status), (1, "Completed"))
+		frappe.set_user(self.user)
+		self.assertEqual(driver.delivered(name), "Delivered")  # sent again from the phone: fine
+
+	def test_controlled_needs_id_and_name(self):
+		_trip, (name,) = self.out(controlled=1)
+		frappe.set_user(self.user)
+		with self.assertRaisesRegex(frappe.ValidationError, "ID"):
+			driver.delivered(name, received_by="Ama", collected_method="Cash")
+		driver.delivered(name, received_by="Ama", id_checked=1, collected_method="Cash")
+
+	def test_not_their_run(self):
+		_trip, (name,) = self.out()
+		frappe.set_user(self.make_user("_rxt_other@example.com"))
+		with self.assertRaises(frappe.PermissionError):
+			driver.delivered(name, collected_method="Cash")
+
+	def test_failed_then_try_again(self):
+		trip, (name,) = self.out()
+		frappe.set_user(self.user)
+		with self.assertRaisesRegex(frappe.ValidationError, "what happened"):
+			driver.failed(name, "Other")
+		driver.failed(name, "Not home", "No answer at the gate")
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Rx Delivery", name, "status"), "Failed")
+		trip.reload()
+		self.assertEqual(trip.delivery_stops[0].visited, 1)
+		driver.try_again(name)
+		d = frappe.get_doc("Rx Delivery", name)
+		self.assertEqual((d.status, d.trip, d.failure_reason), ("Pending", None, None))
+		self.assertTrue(frappe.db.exists("Comment", {"reference_name": name, "content": ("like", "%Not home%")}))
+
+	def test_returned_sales_order(self):
+		_trip, (name,) = self.out()
+		driver.failed(name, "Refused")
+		self.assertIsNone(driver.returned(name))  # a Sales Order moved no stock
+		self.assertEqual(frappe.db.get_value("Rx Delivery", name, "status"), "Returned")
+
+	def test_handover(self):
+		trip, _names = self.out(2)
+		h = driver.handover(trip.name)
+		self.assertIn(frappe.db.get_value("Customer", self.customer, "customer_name"), h["text"])
+		self.assertIn("COLLECT", h["text"])
+		self.assertEqual(h["phone"], "233241112222")

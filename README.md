@@ -25,6 +25,17 @@ external rider, a third party (Bolt, Yango) or a subcontractor.
   the Pay on Delivery payment mode with a clearing account per company, and adds it to every
   POS Profile.
 
+- **Driver page** (`/rx-driver`, on the courier's phone): couriers with a login (Rx Courier
+  → User; they get the Rx Courier role, no desk) see their runs with Call, WhatsApp, "On my
+  way" and Map, and record each stop: **Delivered** (who received it, cash / MoMo collected,
+  photo, signature; ID and name for controlled drugs) or **Not delivered** (why). Offline,
+  it keeps what they record and sends it when they're back online.
+- **Third parties** (handover note): **Send Run by WhatsApp** on the Delivery Trip sends the
+  stops, directions, map links and what to collect; staff record what happened with
+  **Record → Delivered / Not Delivered** on each delivery.
+- **Not delivered**: **Try Again** puts it back on the board; **Returned** makes a draft
+  return of the sale so the stock goes back.
+
 Statuses follow the trip: Pending → Packed → Out for delivery (trip submitted) → Delivered
 (stop ticked Visited); a cancelled trip puts what wasn't delivered back on the board.
 

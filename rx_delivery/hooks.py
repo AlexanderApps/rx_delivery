@@ -12,8 +12,12 @@ after_migrate = "rx_delivery.install.after_migrate"
 # WhatsApp links from the desk (the country code for local numbers)
 app_include_js = ["/assets/rx_delivery/js/rx_delivery_desk.js"]
 
-# "Create → Delivery" on submitted sales
+# couriers (no desk) land on their driver page
+role_home_page = {"Rx Courier": "rx-driver"}
+
+# "Create → Delivery" on submitted sales; "Send run by WhatsApp" on Delivery Trip
 doctype_js = {
+	"Delivery Trip": "public/js/delivery_trip.js",
 	"Sales Invoice": "public/js/delivery_source.js",
 	"Delivery Note": "public/js/delivery_source.js",
 	"Sales Order": "public/js/delivery_source.js",

@@ -13,10 +13,13 @@ class RxDelivery(Document):
 	def validate(self):
 		if not self.whatsapp:
 			self.whatsapp = self.phone
-		if self.address:
+		if self.address and (self.is_new() or self.has_value_changed("address") or not self.address_display):
 			from frappe.contacts.doctype.address.address import get_address_display
 
-			self.address_display = get_address_display(self.address)
+			# the Address as a dict: whoever saves (a courier on the driver page) needn't read Addresses
+			self.address_display = get_address_display(frappe.get_doc("Address", self.address).as_dict())
+		elif not self.address:
+			self.address_display = None
 		if self.payment == "Prepaid":
 			self.amount_to_collect = 0
 		elif not flt(self.amount_to_collect):
