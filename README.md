@@ -36,6 +36,16 @@ external rider, a third party (Bolt, Yango) or a subcontractor.
 - **Not delivered**: **Try Again** puts it back on the board; **Returned** makes a draft
   return of the sale so the stock goes back.
 
+- **Cash-up** (Rx Courier Cash-up; "To cash up" on the dispatch board, or Cash-up on the
+  courier): their deliveries since the last one, cash and MoMo collected, their pay (per
+  delivery, trip, km or a share of the fee; editable) and what they hand in. On submit:
+  - non-employees' pay: a Purchase Invoice from their Supplier (made when empty);
+  - a Journal Entry: handed in → cash / MoMo; each Pay on Delivery sale cleared from the
+    clearing account (not paid at the door → the customer owes it, on their invoice);
+    collected beyond that → the customer's invoice, or an advance on their order; the
+    courier's pay kept out of collections when set; short or over → Courier Shortfalls.
+  Cancelling reverses both and frees the deliveries.
+
 Statuses follow the trip: Pending → Packed → Out for delivery (trip submitted) → Delivered
 (stop ticked Visited); a cancelled trip puts what wasn't delivered back on the board.
 

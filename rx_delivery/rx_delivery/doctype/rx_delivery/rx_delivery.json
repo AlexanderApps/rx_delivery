@@ -55,6 +55,7 @@
   "collected_amount",
   "collected_method",
   "recorded_by",
+  "cashup",
   "cb6",
   "photo",
   "signature",
@@ -379,6 +380,15 @@
    "label": "Recorded By",
    "options": "User",
    "read_only": 1
+  },
+  {
+   "fieldname": "cashup",
+   "fieldtype": "Link",
+   "label": "Cash-up",
+   "options": "Rx Courier Cash-up",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "cb6",

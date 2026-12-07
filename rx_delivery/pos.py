@@ -213,6 +213,14 @@ def set_up() -> list[str]:
 			)
 			done.append(_("Made the payment mode {0}").format(MODE))
 		s.pay_on_delivery = MODE
+	if not s.cash_mode:
+		s.cash_mode = next((m for m in ("Cash",) if frappe.db.exists("Mode of Payment", m)), None)
+		if s.cash_mode:
+			done.append(_("Couriers' cash goes to {0}").format(s.cash_mode))
+	if not s.momo_mode:
+		s.momo_mode = next((m for m in ("Mobile Money", "MoMo", "Mobile Money (MoMo)") if frappe.db.exists("Mode of Payment", m)), None)
+		if s.momo_mode:
+			done.append(_("Couriers' MoMo goes to {0}").format(s.momo_mode))
 	s.save(ignore_permissions=True)
 	mop = frappe.get_doc("Mode of Payment", s.pay_on_delivery)
 	have = {a.company for a in mop.accounts}

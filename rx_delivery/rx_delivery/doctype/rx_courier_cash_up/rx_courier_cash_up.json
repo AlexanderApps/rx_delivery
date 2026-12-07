@@ -1,0 +1,341 @@
+{
+ "doctype": "DocType",
+ "name": "Rx Courier Cash-up",
+ "module": "Rx Delivery",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "courier",
+  "kind",
+  "company",
+  "cb1",
+  "posting_date",
+  "pay_basis",
+  "pay_rate",
+  "net_at_cashup",
+  "sb_lines",
+  "lines",
+  "cash_collected",
+  "cb2",
+  "momo_collected",
+  "cb3",
+  "total_collected",
+  "sb_pay",
+  "earned",
+  "pay_note",
+  "cb4",
+  "expense_account",
+  "supplier",
+  "sb_hand",
+  "expected",
+  "handed_cash",
+  "cash_account",
+  "cb5",
+  "shortfall",
+  "handed_momo",
+  "momo_account",
+  "sb_post",
+  "shortfall_account",
+  "journal_entry",
+  "cb6",
+  "purchase_invoice",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "RXC-.YYYY.-",
+   "default": "RXC-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "courier",
+   "fieldtype": "Link",
+   "label": "Courier",
+   "options": "Rx Courier",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Data",
+   "label": "Kind",
+   "fetch_from": "courier.kind",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pay_basis",
+   "fieldtype": "Data",
+   "label": "Pay Basis",
+   "fetch_from": "courier.pay_basis",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pay_rate",
+   "fieldtype": "Float",
+   "label": "Rate",
+   "fetch_from": "courier.pay_rate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_at_cashup",
+   "fieldtype": "Check",
+   "label": "Pay Kept Out of Collections",
+   "fetch_from": "courier.net_at_cashup",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_lines",
+   "fieldtype": "Section Break",
+   "label": "Delivered"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Deliveries",
+   "options": "Rx Cash-up Line"
+  },
+  {
+   "fieldname": "cash_collected",
+   "fieldtype": "Currency",
+   "label": "Cash Collected",
+   "read_only": 1,
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "momo_collected",
+   "fieldtype": "Currency",
+   "label": "MoMo Collected",
+   "read_only": 1,
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_collected",
+   "fieldtype": "Currency",
+   "label": "Total Collected",
+   "read_only": 1,
+   "bold": 1,
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "sb_pay",
+   "fieldtype": "Section Break",
+   "label": "Courier's Pay"
+  },
+  {
+   "fieldname": "earned",
+   "fieldtype": "Currency",
+   "label": "Earned",
+   "options": "Company:company:default_currency",
+   "description": "Worked out from the courier's pay basis when the deliveries are fetched; change it if needed."
+  },
+  {
+   "fieldname": "pay_note",
+   "fieldtype": "Small Text",
+   "label": "How It Was Worked Out",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "expense_account",
+   "fieldtype": "Link",
+   "label": "Expense Account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "Supplier",
+   "options": "Supplier",
+   "fetch_from": "courier.supplier",
+   "description": "Who the pay is owed to (non-employees). Made on submit when empty."
+  },
+  {
+   "fieldname": "sb_hand",
+   "fieldtype": "Section Break",
+   "label": "Handed In"
+  },
+  {
+   "fieldname": "expected",
+   "fieldtype": "Currency",
+   "label": "To Hand In",
+   "read_only": 1,
+   "bold": 1,
+   "options": "Company:company:default_currency",
+   "description": "Collected, less their pay when it's kept out of collections"
+  },
+  {
+   "fieldname": "handed_cash",
+   "fieldtype": "Currency",
+   "label": "Cash Handed In",
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "cash_account",
+   "fieldtype": "Link",
+   "label": "Into (Cash)",
+   "options": "Account"
+  },
+  {
+   "fieldname": "cb5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "shortfall",
+   "fieldtype": "Currency",
+   "label": "Short (or Over, below zero)",
+   "read_only": 1,
+   "bold": 1,
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "handed_momo",
+   "fieldtype": "Currency",
+   "label": "MoMo Received",
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "momo_account",
+   "fieldtype": "Link",
+   "label": "Into (MoMo)",
+   "options": "Account"
+  },
+  {
+   "fieldname": "sb_post",
+   "fieldtype": "Section Break",
+   "label": "Posted",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "shortfall_account",
+   "fieldtype": "Link",
+   "label": "Shortfalls Account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "journal_entry",
+   "fieldtype": "Link",
+   "label": "Journal Entry",
+   "options": "Journal Entry",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb6",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "purchase_invoice",
+   "fieldtype": "Link",
+   "label": "Purchase Invoice",
+   "options": "Purchase Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Rx Courier Cash-up",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
+  }
+ ],
+ "modified": "2026-12-07 21:00:00.000000",
+ "creation": "2026-12-07 21:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "states": [],
+ "links": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Rx Dispatcher",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "print": 1,
+   "report": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "delete": 1,
+   "print": 1,
+   "report": 1
+  }
+ ],
+ "is_submittable": 1,
+ "autoname": "naming_series:",
+ "title_field": "courier",
+ "track_changes": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

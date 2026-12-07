@@ -42,7 +42,15 @@ def board(company: str | None = None) -> dict:
 				delivered=sum(1 for o in ours if o.status == "Delivered"),
 			)
 			trips.append(t)
+	held = frappe.db.sql(
+		"""select courier, count(*) n, sum(case when collected_method in ('Cash','MoMo') then collected_amount else 0 end) amount
+		from `tabRx Delivery` where status='Delivered' and courier is not null and (cashup is null or cashup='')
+		{0} group by courier order by amount desc""".format("and company=%(company)s" if company else ""),
+		{"company": company},
+		as_dict=True,
+	)
 	return {
+		"held": held if frappe.has_permission("Rx Courier Cash-up", "create") else [],
 		"waiting": waiting,
 		"zones": zones,
 		"couriers": couriers,

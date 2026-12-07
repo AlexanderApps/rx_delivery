@@ -1,0 +1,91 @@
+{
+ "doctype": "DocType",
+ "name": "Rx Cash-up Line",
+ "module": "Rx Delivery",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "delivery",
+  "customer_name",
+  "trip",
+  "delivered_at",
+  "method",
+  "collected",
+  "pay_on_delivery",
+  "fee"
+ ],
+ "fields": [
+  {
+   "fieldname": "delivery",
+   "fieldtype": "Link",
+   "label": "Delivery",
+   "options": "Rx Delivery",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "trip",
+   "fieldtype": "Link",
+   "label": "Trip",
+   "options": "Delivery Trip",
+   "read_only": 1
+  },
+  {
+   "fieldname": "delivered_at",
+   "fieldtype": "Datetime",
+   "label": "Delivered",
+   "read_only": 1
+  },
+  {
+   "fieldname": "method",
+   "fieldtype": "Data",
+   "label": "Paid As",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "collected",
+   "fieldtype": "Currency",
+   "label": "Collected",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 2,
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "pay_on_delivery",
+   "fieldtype": "Currency",
+   "label": "Pay on Delivery (sale)",
+   "read_only": 1,
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "fee",
+   "fieldtype": "Currency",
+   "label": "Fee",
+   "in_list_view": 1,
+   "read_only": 1,
+   "columns": 1,
+   "options": "Company:company:default_currency"
+  }
+ ],
+ "modified": "2026-12-07 21:00:00.000000",
+ "creation": "2026-12-07 21:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "states": [],
+ "links": [],
+ "permissions": [],
+ "istable": 1,
+ "editable_grid": 0
+}

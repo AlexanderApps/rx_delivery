@@ -15,6 +15,7 @@ class RxDispatch {
 		page.add_menu_item(__("Couriers"), () => frappe.set_route("List", "Rx Courier"));
 		page.add_menu_item(__("Zones"), () => frappe.set_route("List", "Rx Delivery Zone"));
 		page.add_menu_item(__("All Deliveries"), () => frappe.set_route("List", "Rx Delivery"));
+		page.add_menu_item(__("Cash-ups"), () => frappe.set_route("List", "Rx Courier Cash-up"));
 		this.$root = $(`<div class="rxd"></div>`).appendTo(page.main);
 		this.load();
 		$(wrapper).on("show", () => this.load());
@@ -67,6 +68,16 @@ class RxDispatch {
 					}
 				</section>
 				<aside class="rxd-side">
+					${
+						d.held?.length
+							? `<h4>${__("To cash up")}</h4>${d.held
+									.map(
+										(h) => `<a class="rxd-trip" data-cashup="${frappe.utils.escape_html(h.courier)}" href="#"><div class="rxd-top"><b>${frappe.utils.escape_html(h.courier)}</b>
+										<span class="rxd-chip ${h.amount ? "warn" : ""}">${this.money(h.amount)}</span></div><div class="rxd-muted">${__("{0} delivered since their last cash-up", [h.n])}</div></a>`
+									)
+									.join("")}`
+							: ""
+					}
 					<h4>${__("Trips under way")}</h4>
 					${d.trips.length ? d.trips.map((t) => this.tripHtml(t)).join("") : `<div class="rxd-empty small">${__("No trips under way.")}</div>`}
 				</aside>
@@ -159,6 +170,10 @@ class RxDispatch {
 		$r.find("[data-act]").on("click", (ev) => this.act(ev.currentTarget.dataset.act, $(ev.currentTarget).closest(".rxd-card").data("name")));
 		$r.find(".rxd-courier").on("change", () => this.sync());
 		$r.find(".rxd-make").on("click", () => this.makeTrip());
+		$r.find("[data-cashup]").on("click", (ev) => {
+			ev.preventDefault();
+			frappe.new_doc("Rx Courier Cash-up", { courier: ev.currentTarget.dataset.cashup });
+		});
 	}
 
 	sync() {
