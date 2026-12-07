@@ -14,6 +14,17 @@ external rider, a third party (Bolt, Yango) or a subcontractor.
   own bike or car), how their runs are recorded (driver page or handover note) and how they're
   paid.
 
+- **At the till** (POS Next): a **Deliver** button on the left rail opens a short form
+  (phone, address or directions, landmark, GhanaPost GPS, zone, fee: the zone's price,
+  changeable by distance). The fee goes on the cart as the Delivery Fee item; the details go
+  with the sale, online or synced later from offline, and its Rx Delivery is made when the
+  sale is submitted. If the customer pays the courier, the cashier takes payment as
+  **Pay on Delivery** (a Cash-type clearing account, emptied at the courier's cash-up). A sale
+  paid by Pay on Delivery always gets a delivery, details or not.
+- **Rx Delivery Settings → Set Up for the Till** makes what's missing: the Delivery Fee item,
+  the Pay on Delivery payment mode with a clearing account per company, and adds it to every
+  POS Profile.
+
 Statuses follow the trip: Pending → Packed → Out for delivery (trip submitted) → Delivered
 (stop ticked Visited); a cancelled trip puts what wasn't delivered back on the board.
 

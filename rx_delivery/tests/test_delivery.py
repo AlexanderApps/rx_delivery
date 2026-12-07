@@ -11,7 +11,7 @@ class TestDelivery(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self.company = frappe.db.get_value("Company", {}, "name")
 		self.customer = frappe.db.get_value("Customer", {"disabled": 0}, "name")
-		self.item = frappe.db.get_value("Item", {"disabled": 0, "is_sales_item": 1, "has_variants": 0}, "name")
+		self.item = frappe.db.get_value("Item", {"disabled": 0, "is_sales_item": 1, "has_variants": 0, "is_stock_item": 1}, "name")
 		if frappe.get_meta("Item").has_field("rx_controlled"):
 			frappe.db.set_value("Item", self.item, "rx_controlled", 0)
 
@@ -85,6 +85,8 @@ class TestDelivery(IntegrationTestCase):
 		b = self.order(qty=1)
 		da = delivery.create_from("Sales Order", a.name)
 		db_ = delivery.create_from("Sales Order", b.name)
+		for n in (da, db_):
+			frappe.db.set_value("Rx Delivery", n, "address", None)
 		with self.assertRaisesRegex(frappe.ValidationError, "address"):
 			trips.make_trip([da, db_], c.name)
 		addr = self.address()

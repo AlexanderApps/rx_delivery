@@ -21,6 +21,7 @@ def after_install() -> None:
 
 
 def after_migrate() -> None:
+	from rx_delivery.pos import ensure_fields as pos_fields
 	from rx_delivery.trips import ensure_fields
 
 	for role, desk in ROLES.items():
@@ -28,6 +29,7 @@ def after_migrate() -> None:
 			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": desk}).insert(ignore_permissions=True)
 	_perms("Rx Dispatcher")
 	ensure_fields()
+	pos_fields()
 
 
 def _perms(role: str) -> None:

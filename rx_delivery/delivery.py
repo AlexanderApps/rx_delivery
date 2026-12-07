@@ -75,8 +75,18 @@ def create_from(source_type: str, source: str) -> str:
 		frappe.throw(_("A return isn't delivered."))
 	if found := _existing(source_type, source):
 		return found
+	d = frappe.get_doc(build(doc))
+	d.insert()
+	return d.name
+
+
+def build(doc) -> dict:
+	"""An Rx Delivery's values from a submitted sale."""
+	source_type, source = doc.doctype, doc.name
 	payment, collect = _payment(doc)
-	controlled, cold = _flags(doc.items)
+	fee_item = frappe.db.get_single_value("Rx Delivery Settings", "fee_item")
+	items = [i for i in doc.items if not fee_item or i.item_code != fee_item]  # the fee isn't a thing to carry
+	controlled, cold = _flags(items)
 	last = frappe.get_all(
 		"Rx Delivery",
 		{"customer": doc.customer, "status": ("!=", "Cancelled")},
@@ -87,14 +97,13 @@ def create_from(source_type: str, source: str) -> str:
 	last = last[0] if last else {}
 	address = doc.get("shipping_address_name") or doc.get("customer_address") or last.get("address")
 	same_place = address and address == last.get("address")
-	d = frappe.get_doc(
-		{
+	return {
 			"doctype": "Rx Delivery",
 			"customer": doc.customer,
 			"company": doc.company,
 			"source_type": source_type,
 			"source": source,
-			"warehouse": doc.items[0].get("warehouse") if doc.items else doc.get("set_warehouse"),
+			"warehouse": items[0].get("warehouse") if items else doc.get("set_warehouse"),
 			"posting_date": doc.get("posting_date") or doc.get("transaction_date"),
 			"address": address,
 			"gps_code": last.get("gps_code") if same_place else None,
@@ -107,13 +116,10 @@ def create_from(source_type: str, source: str) -> str:
 			"amount_to_collect": collect,
 			"grand_total": flt(doc.get("rounded_total") or doc.grand_total),
 			"currency": doc.currency,
-			"items_summary": _summary(doc.items),
+			"items_summary": _summary(items),
 			"controlled": controlled,
 			"cold_chain": cold,
 		}
-	)
-	d.insert()
-	return d.name
 
 
 # ---- Rx Home --------------------------------------------------------------------------------

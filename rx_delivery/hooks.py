@@ -9,6 +9,9 @@ required_apps = ["frappe", "erpnext"]
 after_install = "rx_delivery.install.after_install"
 after_migrate = "rx_delivery.install.after_migrate"
 
+# WhatsApp links from the desk (the country code for local numbers)
+app_include_js = ["/assets/rx_delivery/js/rx_delivery_desk.js"]
+
 # "Create → Delivery" on submitted sales
 doctype_js = {
 	"Sales Invoice": "public/js/delivery_source.js",
@@ -18,6 +21,8 @@ doctype_js = {
 
 # ERPNext's Delivery Trip carries the deliveries (Delivery Stop.rx_delivery): rx_delivery.trips
 doc_events = {
+	# a sale from the till with delivery details (or paid by Pay on Delivery): its Rx Delivery
+	"Sales Invoice": {"on_submit": "rx_delivery.pos.on_submit"},
 	"Delivery Trip": {
 		"validate": "rx_delivery.trips.validate",
 		"on_update": "rx_delivery.trips.on_update",
@@ -28,6 +33,12 @@ doc_events = {
 		"on_trash": "rx_delivery.trips.on_trash",
 	},
 }
+
+# the Deliver button on the POS Next screen (rx_setup loads it while Delivery is switched on)
+rx_pos_include_js = ["/assets/rx_delivery/js/rx_delivery_pos.js"]
+
+# WhatsApp links: the country code for local numbers
+boot_session = "rx_delivery.pos.boot_session"
 
 # Rx Home (rx_setup): deliveries waiting for a courier
 rx_home_tiles = [

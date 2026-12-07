@@ -5,7 +5,7 @@ frappe.ui.form.on("Rx Courier", {
 		frm.set_value("records", RECORDS[frm.doc.kind] || "Driver page");
 	},
 	refresh(frm) {
-		const wa = (frm.doc.whatsapp || frm.doc.phone || "").replace(/[^\d]/g, "");
+		const wa = window.rx_delivery_wa ? rx_delivery_wa(frm.doc.whatsapp || frm.doc.phone) : (frm.doc.whatsapp || frm.doc.phone || "").replace(/[^\d]/g, "");
 		if (!frm.is_new() && wa) frm.add_custom_button(__("WhatsApp"), () => window.open(`https://wa.me/${wa}`, "_blank", "noopener"));
 	},
 });

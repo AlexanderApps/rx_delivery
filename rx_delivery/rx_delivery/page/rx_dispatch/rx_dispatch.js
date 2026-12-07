@@ -104,7 +104,7 @@ class RxDispatch {
 		);
 		if (!r.address) chips.push(`<span class="rxd-chip bad">${__("No address")}</span>`);
 		const where = [r.landmark, r.gps_code].filter(Boolean).join(" · ") || (r.address_display || "").replace(/<br>/g, ", ").replace(/<[^>]+>/g, "");
-		const wa = (r.whatsapp || r.phone || "").replace(/[^\d]/g, "");
+		const wa = window.rx_delivery_wa ? rx_delivery_wa(r.whatsapp || r.phone) : (r.whatsapp || r.phone || "").replace(/[^\d]/g, "");
 		const acts = [];
 		if (r.status === "Pending") acts.push(`<button class="btn btn-xs btn-default" data-act="packed">${__("Packed")}</button>`);
 		if (r.controlled && !r.checked_by && this.data.pharmacist)

@@ -19,7 +19,7 @@ frappe.ui.form.on("Rx Delivery", {
 					frappe.call(RXD + "mark_checked", { name: d.name }).then(() => frm.reload_doc())
 				)
 			);
-		const wa = (d.whatsapp || d.phone || "").replace(/[^\d]/g, "");
+		const wa = window.rx_delivery_wa ? rx_delivery_wa(d.whatsapp || d.phone) : (d.whatsapp || d.phone || "").replace(/[^\d]/g, "");
 		if (wa) frm.add_custom_button(__("WhatsApp"), () => window.open(`https://wa.me/${wa}`, "_blank", "noopener"), __("Contact"));
 		if (d.phone) frm.add_custom_button(__("Call"), () => (window.location.href = `tel:${d.phone}`), __("Contact"));
 		const q = d.latitude && d.longitude ? `${d.latitude},${d.longitude}` : d.gps_code || "";
