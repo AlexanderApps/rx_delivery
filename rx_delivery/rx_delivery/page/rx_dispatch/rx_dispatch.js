@@ -16,6 +16,8 @@ class RxDispatch {
 		page.add_menu_item(__("Zones"), () => frappe.set_route("List", "Rx Delivery Zone"));
 		page.add_menu_item(__("All Deliveries"), () => frappe.set_route("List", "Rx Delivery"));
 		page.add_menu_item(__("Cash-ups"), () => frappe.set_route("List", "Rx Courier Cash-up"));
+		page.add_menu_item(__("Deliveries Report"), () => frappe.set_route("query-report", "Deliveries"));
+		page.add_menu_item(__("Courier Performance"), () => frappe.set_route("query-report", "Courier Performance"));
 		this.$root = $(`<div class="rxd"></div>`).appendTo(page.main);
 		this.load();
 		$(wrapper).on("show", () => this.load());

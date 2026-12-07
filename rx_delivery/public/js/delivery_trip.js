@@ -20,6 +20,27 @@ frappe.ui.form.on("Delivery Trip", {
 			});
 			d.show();
 		});
+		frm.add_custom_button(__("Tell Customers"), async () => {
+			const r = await frappe.call("rx_delivery.messages.for_trip", { trip: frm.doc.name });
+			const rows = r.message || [];
+			const esc = frappe.utils.escape_html;
+			const d = new frappe.ui.Dialog({ title: __("Out for delivery: tell each customer"), size: "large" });
+			d.$body.html(
+				`<div class="rxd-tell">${rows
+					.map(
+						(m) => `<div class="rxd-tell-row"><div><b>${m.idx}. ${esc(m.customer)}</b><div class="text-muted small">${esc(m.text)}</div></div>
+						${m.url ? `<a class="btn btn-sm btn-default" target="_blank" rel="noopener" href="${esc(m.url)}" data-name="${esc(m.delivery)}">${__("Send")}</a>` : `<span class="text-muted small">${__("No phone")}</span>`}</div>`
+					)
+					.join("")}</div>
+				<style>.rxd-tell-row{display:flex;gap:1rem;align-items:center;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--border-color)}.rxd-tell-row:last-child{border:0}.rxd-tell-row a.sent{opacity:.55}</style>`
+			);
+			d.$body.find("a[data-name]").on("click", (ev) => {
+				ev.currentTarget.classList.add("sent");
+				ev.currentTarget.textContent = __("Sent");
+				frappe.call("rx_delivery.messages.opened", { name: ev.currentTarget.dataset.name, kind: "out" });
+			});
+			d.show();
+		});
 		if (frm.doc.docstatus === 1)
 			frm.add_custom_button(__("Driver Page Link"), async () => {
 				const r = await frappe.call("rx_delivery.driver.driver_link");

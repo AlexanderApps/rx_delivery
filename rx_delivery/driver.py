@@ -14,6 +14,12 @@ from frappe.utils import cint, cstr, flt, get_url, now_datetime
 
 from rx_delivery.delivery import OPEN
 
+
+def messages_text(kind, d):
+	from rx_delivery.messages import text
+
+	return text(kind, frappe._dict(d))
+
 COURIER_ROLE = "Rx Courier"
 REASONS = ("Not home", "Wrong address", "Refused", "Couldn't pay", "Unreachable", "Other")
 METHODS = ("Cash", "MoMo", "Not collected")
@@ -95,6 +101,7 @@ def my_runs() -> dict:
 			r.address_text = address_text(r.pop("address_display"), r.landmark)
 			r.wa = wa_number(r.whatsapp or r.phone)
 			r.idx = s.idx
+			r.on_way = messages_text("on_way", {**r, "courier": name, "company": t.company})
 			t.stops.append(r)
 		t.company_name = frappe.get_cached_value("Company", t.company, "company_name")
 		out.append(t)

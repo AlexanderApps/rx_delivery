@@ -46,6 +46,16 @@ external rider, a third party (Bolt, Yango) or a subcontractor.
     courier's pay kept out of collections when set; short or over → Courier Shortfalls.
   Cancelling reverses both and frees the deliveries.
 
+- **Messages to customers** (WhatsApp links): the wording is in Rx Delivery Settings, with
+  fill-ins ({customer} {pharmacy} {courier} {courier_phone} {amount} {reason}).
+  **Tell Customers** on a Delivery Trip lists each stop with Send; each delivery has the
+  message that fits its status; the driver page's "On my way" uses its own. Opening one notes
+  it in the delivery's timeline. An SMS provider can later send the same wording.
+- **Reports**: *Deliveries* (each delivery: zone, courier, status, money, sale → door and
+  on-the-road minutes; a status chart and summary) and *Courier Performance* (runs,
+  delivered / not, delivered %, average time on the road, collected, earned, short, still
+  to cash up).
+
 Statuses follow the trip: Pending → Packed → Out for delivery (trip submitted) → Delivered
 (stop ticked Visited); a cancelled trip puts what wasn't delivered back on the board.
 

@@ -21,6 +21,7 @@ frappe.ui.form.on("Rx Delivery", {
 			);
 		const wa = window.rx_delivery_wa ? rx_delivery_wa(d.whatsapp || d.phone) : (d.whatsapp || d.phone || "").replace(/[^\d]/g, "");
 		if (wa) frm.add_custom_button(__("WhatsApp"), () => window.open(`https://wa.me/${wa}`, "_blank", "noopener"), __("Contact"));
+		if (wa) frm.add_custom_button(__("Message: {0}", [__({ "Out for delivery": "Out for delivery", Delivered: "Delivered", Failed: "Not delivered" }[d.status] || "Out for delivery")]), () => rxd_message(frm), __("Contact"));
 		if (d.phone) frm.add_custom_button(__("Call"), () => (window.location.href = `tel:${d.phone}`), __("Contact"));
 		const q = d.latitude && d.longitude ? `${d.latitude},${d.longitude}` : d.gps_code || "";
 		if (q) frm.add_custom_button(__("Map"), () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, "_blank", "noopener"), __("Contact"));
@@ -99,6 +100,24 @@ function rxd_failed(frm) {
 			await frappe.call("rx_delivery.driver.failed", { name: frm.doc.name, ...v });
 			dlg.hide();
 			frm.reload_doc();
+		},
+	});
+	dlg.show();
+}
+
+// The message that fits now (Rx Delivery Settings' wording), checked and sent through WhatsApp
+async function rxd_message(frm) {
+	const r = await frappe.call("rx_delivery.messages.for_delivery", { name: frm.doc.name });
+	const m = (r.message || [])[0];
+	if (!m?.phone) return frappe.msgprint(__("No phone number for this delivery."));
+	const dlg = new frappe.ui.Dialog({
+		title: m.label,
+		fields: [{ fieldname: "text", fieldtype: "Small Text", label: __("Message"), default: m.text }],
+		primary_action_label: __("Open WhatsApp"),
+		primary_action: (v) => {
+			window.open(`https://wa.me/${m.phone}?text=${encodeURIComponent(v.text)}`, "_blank", "noopener");
+			frappe.call("rx_delivery.messages.opened", { name: frm.doc.name, kind: m.kind });
+			dlg.hide();
 		},
 	});
 	dlg.show();

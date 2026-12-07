@@ -171,7 +171,7 @@ window.csrf_token = "{{ csrf_token }}";
 			return `<div class="stop done ${s.status === "Delivered" ? "" : "failed"}"><div class="top"><span class="num">${s.status === "Delivered" ? "✓" : "!"}</span>
 				<div class="who"><b>${esc(s.customer_name)}</b><span>${esc(s.status === "Delivered" ? `Delivered${s.received_by ? " to " + s.received_by : ""}` : `Not delivered: ${s.failure_reason || ""}`)}</span></div></div></div>`;
 		const q = s.latitude && s.longitude ? `${s.latitude},${s.longitude}` : s.gps_code || s.address_text;
-		const way = encodeURIComponent(`Hello ${s.customer_name}, this is ${data.courier} from ${t.company_name}. I'm on my way with your order.`);
+		const way = encodeURIComponent(s.on_way || `Hello ${s.customer_name}, this is ${data.courier} from ${t.company_name}. I'm on my way with your order.`);
 		return `<div class="stop"><div class="top"><span class="num">${s.idx}</span>
 			<div class="who"><b>${esc(s.customer_name)}</b><span>${esc(s.phone || "")}</span></div></div>
 			<div class="where">${s.address_text ? `<div>${esc(s.address_text)}</div>` : ""}${s.landmark ? `<div>${esc(s.landmark)}</div>` : ""}${s.gps_code ? `<div>GPS ${esc(s.gps_code)}</div>` : ""}</div>
