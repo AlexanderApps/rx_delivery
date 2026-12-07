@@ -1,7 +1,10 @@
 # Rx Delivery: admin guide
 
 Installing **rx_delivery**, setting it up, how it posts to the books, and who can do what.
-For day-to-day use, see the [user guide](user-guide.md).
+For day-to-day use, see the [user guide](user-guide.md). In the desk, the **Guide** button (the
+book icon) on each delivery screen and report opens its guide; all of them are on the Guide
+page (`/desk/rx-guide`): Deliveries at the till, Deliveries, Couriers and the driver page,
+Courier cash-up, Delivery reports, Delivery settings.
 
 ## Contents
 

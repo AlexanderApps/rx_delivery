@@ -1,6 +1,7 @@
 # Rx Delivery
 
 Guides: [admin guide](docs/admin-guide.md) (install, set up, the books, roles) · [user guide](docs/user-guide.md) (cashiers, dispatchers, pharmacists, couriers, cash-up).
+In the desk (with rx_setup): the **Guide** button on each delivery screen and report, and the Guide page (`/desk/rx-guide`), from `rx_delivery/guides/`.
 
 Pharmacy deliveries on ERPNext, from the till to the door, with any courier: an employee, an
 external rider, a third party (Bolt, Yango) or a subcontractor.

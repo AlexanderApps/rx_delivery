@@ -1,25 +1,35 @@
 ---
 title: Deliveries at the till
 section: Sell
-summary: The Deliver button, the delivery fee and Pay on Delivery; setting the till up.
-for: DocType: Rx Delivery Settings, DocType: Rx Delivery Zone
+summary: The Deliver button on POS Next, the delivery fee and Pay on Delivery.
+for: DocType: Rx Delivery Zone#zones-and-the-fee
 order: 39
 ---
 
-## At the till
+## Delivering a sale
 
-The **Deliver** button (a van) on POS Next's left rail: phone, address or directions,
-landmark, GhanaPost GPS, zone. The zone's fee is suggested; type the km for a far address and
-it's worked out from the zone's per-km rate. The fee goes on the cart as a *Delivery Fee*
-line. If the customer pays the courier, take payment as **Pay on Delivery**. After the sale,
-the delivery is on the dispatch board (also for sales made offline, once they sync).
+1. Add the items as usual and pick the customer.
+2. Press **Deliver** (the van on POS Next's left rail; on a small screen, beside the theme
+   button).
+3. Fill in:
+   - **Phone** (required) and **WhatsApp** if different;
+   - **Address or directions** (required): house, street, area;
+   - **Landmark**: "blue gate after the Total station";
+   - **GhanaPost GPS**: e.g. GA-183-8164;
+   - **Zone**.
+4. **Deliver.** The fee goes on the cart as a *Delivery Fee* line and the button turns blue.
+5. Take payment. If **the customer pays the courier**, choose **Pay on Delivery** (all or
+   part).
+6. Complete the sale: the delivery is on the dispatch board.
 
-## Setting up
+- A returning customer's last address, GPS code and zone are filled in.
+- Changed your mind? Open **Deliver** again and press **Not a delivery**.
+- **Offline**, it works the same: the delivery is made when the sale syncs.
+- The next sale starts as a normal sale.
 
-- **Set Up for the Till** (this form): the Delivery Fee item, the Pay on Delivery payment mode
-  with a *Pay on Delivery Clearing* account per company, Pay on Delivery on every till, and
-  where couriers' cash and MoMo go.
-- **Zones**: your areas, the fee to suggest, a per-km rate, and the neighbourhoods in each.
-- **Messages to customers**: your wording, with {customer} {pharmacy} {courier}
-  {courier_phone} {amount} {amount_line} {reason}.
-- **Phone Country Code**: for WhatsApp links (024… becomes 23324…).
+## Zones and the fee
+
+Each **zone** has a **Suggested Fee**: picking the zone fills it in. For a far address, type
+the **km**: the fee becomes km × the zone's **Per km** rate. Any fee can be typed. **Areas**
+lists the neighbourhoods and landmarks in the zone, to help pick the right one. A zone with
+a **Company** shows only on that company's tills; leave it empty for all.

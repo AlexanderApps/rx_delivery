@@ -1,37 +1,77 @@
 ---
 title: Deliveries
 section: Sell
-summary: From the sale to the door: the dispatch board, trips, checking controlled drugs, telling customers.
+summary: From the sale to the door: the dispatch board, controlled drugs, trips, telling customers, what wasn't delivered.
 for: Page: rx-dispatch, DocType: Rx Delivery, DocType: Delivery Trip#trips
 order: 40
 ---
 
-Each order to deliver is an **Rx Delivery**. It's made from the till's **Deliver** button, or
-**Create → Delivery** on a submitted Sales Invoice, Delivery Note or Sales Order. A customer's
-last address, GPS code and zone are filled in again.
+Each order to deliver is an **Rx Delivery**: made from the till's **Deliver** button, or
+**Create → Delivery** on a submitted Sales Invoice, Delivery Note or Sales Order (it fills in
+the customer, address, phone, items and whether to collect what's unpaid). Or **New
+Delivery** on the dispatch board.
+
+| Status | Means |
+|---|---|
+| **Pending** | Waiting for a courier |
+| **Packed** | Ready to go |
+| **Out for delivery** | On a submitted trip |
+| **Delivered** | Recorded at the door (by the courier, or staff for a third party) |
+| **Failed** | Not delivered, with why |
+| **Returned** | It came back; the sale's return puts the stock back |
 
 ## The dispatch board
 
-Waiting deliveries, by zone. On each card: what to collect, *Controlled*, *Cold chain*, and
-*No address* when it needs one before it can go out.
+Rx Home → **Deliveries**. Waiting deliveries, by zone. On each card:
 
-- **Packed**: it's ready.
-- **Check & sign** (pharmacists): controlled drugs are checked before they leave; the trip
-  can't be submitted without it.
-- **Zone**: move it to another zone.
+- **Collect GH₵…** or **Prepaid**;
+- **Controlled · needs a pharmacist** / **Controlled · checked**; **Cold chain**;
+- **No address**: it can't go on a trip until it has one.
+
+Buttons: **Packed**, **Check & sign** (pharmacists), **Zone** (move it), **WhatsApp**.
+
+On the right: **To cash up** (couriers holding money) and **Trips under way**. The menu has
+Couriers, Zones, all deliveries, cash-ups and the reports.
+
+## Controlled drugs and cold chain
+
+A delivery with a controlled drug is marked **Controlled**. A pharmacist (Rx Care
+Pharmacist, Controlled Drugs Officer) checks the bag and presses **Check & Sign**: a trip
+can't be submitted until each controlled delivery on it is signed. At the door the courier
+checks the recipient's **ID** and writes their **name**.
+
+**Cold chain** items: pack in an icebox; the courier sees *Keep cold*.
 
 ## Trips
 
-Tick the deliveries for a run, pick the courier and **Create trip**: an ERPNext Delivery Trip
-with them as stops. Put the stops in order (or **Optimize Route** with a Google key), then
-**Submit** when the courier leaves: the deliveries are *Out for delivery*.
+Tick the deliveries (or a zone's box), pick the **courier**, **Create trip**: a draft
+**Delivery Trip** with them as stops.
 
-- **Tell Customers**: a WhatsApp message to each customer that it's on its way.
-- **Send Run by WhatsApp**: the stops, directions, map links and what to collect, to the
-  courier (third parties use this instead of the driver page).
-- A cancelled trip puts what wasn't delivered back on the board.
+1. Put the stops in order, or **Optimize Route** if a Google Maps key is set.
+2. **Tell Customers**: a WhatsApp message to each customer that it's on its way.
+3. **Submit** when the courier leaves: the deliveries are *Out for delivery*.
+4. Third parties: **Send Run by WhatsApp** (see *Couriers and the driver page*).
 
-## Not delivered
+Taken off a draft trip, a delivery goes back on the board. Cancelling a submitted trip puts
+what wasn't delivered back. The trip completes by itself when every stop is done.
 
-**Try Again** puts it back on the board; **Returned** makes a draft return of the sale to
-check and submit.
+## Recording at the door
+
+Couriers with a login record it on their phone. For others, on the delivery: **Record →
+Delivered** (how it was paid, who received it, ID for controlled drugs) or **Record → Not
+Delivered** (why).
+
+## When it isn't delivered
+
+On a **Failed** delivery:
+
+- **Try Again**: back on the board (the failure stays in its timeline);
+- **Returned**: it came back. A draft return of the sale opens; check it and submit to put the
+  stock back. A Sales Order moved no stock: nothing to reverse.
+
+## Messages to customers
+
+**Contact → Message** offers the message for the delivery's status (out for delivery,
+delivered, not delivered), with the pharmacy's wording, to check and send by WhatsApp. When
+there's money to collect, it asks the customer to have it ready. Each one opened is noted in
+the timeline.
