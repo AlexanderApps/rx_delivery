@@ -1,0 +1,233 @@
+{
+ "doctype": "DocType",
+ "name": "Rx Courier",
+ "module": "Rx Delivery",
+ "custom": 0,
+ "engine": "InnoDB",
+ "autoname": "field:courier_name",
+ "field_order": [
+  "courier_name",
+  "kind",
+  "employee",
+  "supplier",
+  "company_name",
+  "disabled",
+  "cb1",
+  "phone",
+  "whatsapp",
+  "records",
+  "user",
+  "sb_vehicle",
+  "vehicle",
+  "plate",
+  "cb2",
+  "vehicle_type",
+  "driver",
+  "sb_pay",
+  "pay_basis",
+  "pay_rate",
+  "cb3",
+  "net_at_cashup"
+ ],
+ "fields": [
+  {
+   "fieldname": "courier_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "Employee\nExternal rider\nThird party\nSubcontractor",
+   "default": "External rider",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Employee",
+   "options": "Employee",
+   "depends_on": "eval:doc.kind=='Employee'",
+   "mandatory_depends_on": "eval:doc.kind=='Employee'"
+  },
+  {
+   "fieldname": "supplier",
+   "fieldtype": "Link",
+   "label": "Supplier",
+   "options": "Supplier",
+   "depends_on": "eval:doc.kind!='Employee'",
+   "description": "How they're paid (a Purchase Invoice per period); needed when they're paid per run."
+  },
+  {
+   "fieldname": "company_name",
+   "fieldtype": "Data",
+   "label": "Company / Service",
+   "depends_on": "eval:doc.kind=='Third party'||doc.kind=='Subcontractor'",
+   "description": "e.g. Bolt, Yango"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "options": "Phone",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "whatsapp",
+   "fieldtype": "Data",
+   "label": "WhatsApp",
+   "options": "Phone",
+   "description": "Empty: the phone number"
+  },
+  {
+   "fieldname": "records",
+   "fieldtype": "Select",
+   "label": "Runs Recorded By",
+   "options": "\nDriver page\nHandover note",
+   "description": "Driver page: they tick stops off on their phone. Handover note: the run is sent to them by WhatsApp and staff record what happened. Empty: by kind (riders and employees use the page)."
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User (driver page)",
+   "options": "User",
+   "depends_on": "eval:doc.records=='Driver page'"
+  },
+  {
+   "fieldname": "sb_vehicle",
+   "fieldtype": "Section Break",
+   "label": "Vehicle"
+  },
+  {
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "label": "Vehicle",
+   "options": "Vehicle",
+   "description": "Empty: one is made for the courier (their own bike or car), as ERPNext's trips need one."
+  },
+  {
+   "fieldname": "plate",
+   "fieldtype": "Data",
+   "label": "Plate Number"
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vehicle_type",
+   "fieldtype": "Select",
+   "label": "Vehicle Type",
+   "options": "Motorbike\nCar\nVan\nBicycle\nOn foot",
+   "default": "Motorbike"
+  },
+  {
+   "fieldname": "driver",
+   "fieldtype": "Link",
+   "label": "ERPNext Driver",
+   "options": "Driver",
+   "read_only": 1,
+   "description": "Kept in step with this courier for Delivery Trips"
+  },
+  {
+   "fieldname": "sb_pay",
+   "fieldtype": "Section Break",
+   "label": "Pay"
+  },
+  {
+   "fieldname": "pay_basis",
+   "fieldtype": "Select",
+   "label": "Pay Basis",
+   "options": "\nPer delivery\nPer km\nPer trip\nShare of fee",
+   "description": "Empty: not paid per run (e.g. on salary)"
+  },
+  {
+   "fieldname": "pay_rate",
+   "fieldtype": "Float",
+   "label": "Rate",
+   "depends_on": "pay_basis",
+   "description": "An amount, or a percentage for Share of fee"
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "net_at_cashup",
+   "fieldtype": "Check",
+   "label": "Keep Pay Out of Collections",
+   "depends_on": "eval:doc.kind!='Employee'",
+   "description": "At cash-up, what they earned is taken from the cash they collected."
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Rx Dispatcher",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Stock User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "modified": "2026-12-07 18:00:00.000000",
+ "owner": "Administrator",
+ "creation": "2026-12-07 18:00:00.000000",
+ "modified_by": "Administrator",
+ "states": [],
+ "links": [],
+ "title_field": "courier_name",
+ "search_fields": "kind,phone,company_name"
+}

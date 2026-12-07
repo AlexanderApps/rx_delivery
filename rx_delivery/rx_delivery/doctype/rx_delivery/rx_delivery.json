@@ -1,0 +1,383 @@
+{
+ "doctype": "DocType",
+ "name": "Rx Delivery",
+ "module": "Rx Delivery",
+ "custom": 0,
+ "engine": "InnoDB",
+ "autoname": "naming_series:",
+ "field_order": [
+  "naming_series",
+  "status",
+  "customer",
+  "customer_name",
+  "company",
+  "cb1",
+  "source_type",
+  "source",
+  "warehouse",
+  "posting_date",
+  "sb_where",
+  "address",
+  "address_display",
+  "gps_code",
+  "landmark",
+  "cb2",
+  "phone",
+  "whatsapp",
+  "zone",
+  "latitude",
+  "longitude",
+  "sb_money",
+  "payment",
+  "amount_to_collect",
+  "cb3",
+  "fee",
+  "grand_total",
+  "currency",
+  "sb_care",
+  "items_summary",
+  "controlled",
+  "cold_chain",
+  "cb4",
+  "checked_by",
+  "checked_at",
+  "notes",
+  "sb_run",
+  "trip",
+  "courier",
+  "cb5",
+  "packed_at",
+  "out_at",
+  "delivered_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "RXD-.YYYY.-",
+   "default": "RXD-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Pending\nPacked\nOut for delivery\nDelivered\nFailed\nReturned\nCancelled",
+   "default": "Pending",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Customer Name",
+   "fetch_from": "customer.customer_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "source_type",
+   "fieldtype": "Select",
+   "label": "From",
+   "options": "\nSales Invoice\nDelivery Note\nSales Order"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Dynamic Link",
+   "label": "Document",
+   "options": "source_type"
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Sent From",
+   "options": "Warehouse",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "default": "Today",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sb_where",
+   "fieldtype": "Section Break",
+   "label": "Where"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Link",
+   "label": "Address",
+   "options": "Address",
+   "description": "A trip stop needs one"
+  },
+  {
+   "fieldname": "address_display",
+   "fieldtype": "Small Text",
+   "label": "Address Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gps_code",
+   "fieldtype": "Data",
+   "label": "GhanaPost GPS",
+   "description": "e.g. GA-183-8164"
+  },
+  {
+   "fieldname": "landmark",
+   "fieldtype": "Small Text",
+   "label": "Landmark / Directions"
+  },
+  {
+   "fieldname": "cb2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "options": "Phone",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "whatsapp",
+   "fieldtype": "Data",
+   "label": "WhatsApp",
+   "options": "Phone",
+   "description": "Empty: the phone number"
+  },
+  {
+   "fieldname": "zone",
+   "fieldtype": "Link",
+   "label": "Zone",
+   "options": "Rx Delivery Zone",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "latitude",
+   "fieldtype": "Float",
+   "label": "Latitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "longitude",
+   "fieldtype": "Float",
+   "label": "Longitude",
+   "precision": "6"
+  },
+  {
+   "fieldname": "sb_money",
+   "fieldtype": "Section Break",
+   "label": "Money"
+  },
+  {
+   "fieldname": "payment",
+   "fieldtype": "Select",
+   "label": "Payment",
+   "options": "Prepaid\nCollect on delivery",
+   "default": "Prepaid",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount_to_collect",
+   "fieldtype": "Currency",
+   "label": "To Collect",
+   "depends_on": "eval:doc.payment=='Collect on delivery'",
+   "options": "currency"
+  },
+  {
+   "fieldname": "cb3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fee",
+   "fieldtype": "Currency",
+   "label": "Delivery Fee",
+   "options": "currency"
+  },
+  {
+   "fieldname": "grand_total",
+   "fieldtype": "Currency",
+   "label": "Order Total",
+   "read_only": 1,
+   "options": "currency"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "hidden": 1
+  },
+  {
+   "fieldname": "sb_care",
+   "fieldtype": "Section Break",
+   "label": "Handling"
+  },
+  {
+   "fieldname": "items_summary",
+   "fieldtype": "Small Text",
+   "label": "Items",
+   "read_only": 1
+  },
+  {
+   "fieldname": "controlled",
+   "fieldtype": "Check",
+   "label": "Controlled Drugs",
+   "read_only": 1,
+   "description": "Checked and signed by a pharmacist before it leaves; ID and the recipient's name at the door"
+  },
+  {
+   "fieldname": "cold_chain",
+   "fieldtype": "Check",
+   "label": "Cold Chain",
+   "description": "Pack in an icebox"
+  },
+  {
+   "fieldname": "cb4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "checked_by",
+   "fieldtype": "Link",
+   "label": "Checked By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "checked_at",
+   "fieldtype": "Datetime",
+   "label": "Checked At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "sb_run",
+   "fieldtype": "Section Break",
+   "label": "Run"
+  },
+  {
+   "fieldname": "trip",
+   "fieldtype": "Link",
+   "label": "Delivery Trip",
+   "options": "Delivery Trip",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "courier",
+   "fieldtype": "Link",
+   "label": "Courier",
+   "options": "Rx Courier",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "packed_at",
+   "fieldtype": "Datetime",
+   "label": "Packed At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "out_at",
+   "fieldtype": "Datetime",
+   "label": "Left At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "delivered_at",
+   "fieldtype": "Datetime",
+   "label": "Delivered At",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Rx Dispatcher",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Stock User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "modified": "2026-12-07 18:00:00.000000",
+ "owner": "Administrator",
+ "creation": "2026-12-07 18:00:00.000000",
+ "modified_by": "Administrator",
+ "states": [],
+ "links": [],
+ "title_field": "customer_name",
+ "search_fields": "customer_name,phone,gps_code,source",
+ "show_title_field_in_link": 1
+}

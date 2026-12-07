@@ -1,0 +1,125 @@
+{
+ "doctype": "DocType",
+ "name": "Rx Delivery Zone",
+ "module": "Rx Delivery",
+ "custom": 0,
+ "engine": "InnoDB",
+ "autoname": "field:zone_name",
+ "field_order": [
+  "zone_name",
+  "company",
+  "disabled",
+  "cb1",
+  "fee",
+  "fee_per_km",
+  "sb_areas",
+  "areas"
+ ],
+ "fields": [
+  {
+   "fieldname": "zone_name",
+   "fieldtype": "Data",
+   "label": "Zone",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "description": "Empty: every company"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fee",
+   "fieldtype": "Currency",
+   "label": "Suggested Fee",
+   "in_list_view": 1,
+   "non_negative": 1,
+   "description": "Put on a delivery from this zone; the cashier or dispatcher can change it."
+  },
+  {
+   "fieldname": "fee_per_km",
+   "fieldtype": "Currency",
+   "label": "Per km (for distance changes)",
+   "non_negative": 1,
+   "description": "A guide when a delivery's fee is worked out by distance instead."
+  },
+  {
+   "fieldname": "sb_areas",
+   "fieldtype": "Section Break",
+   "label": "Areas"
+  },
+  {
+   "fieldname": "areas",
+   "fieldtype": "Small Text",
+   "label": "Areas",
+   "description": "Neighbourhoods and landmarks in this zone, one per line: shown when picking a zone."
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Rx Dispatcher",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Sales User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  },
+  {
+   "role": "Stock User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "modified": "2026-12-07 18:00:00.000000",
+ "owner": "Administrator",
+ "creation": "2026-12-07 18:00:00.000000",
+ "modified_by": "Administrator",
+ "states": [],
+ "links": [],
+ "title_field": "zone_name",
+ "search_fields": "areas"
+}
