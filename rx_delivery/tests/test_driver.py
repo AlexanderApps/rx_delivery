@@ -115,3 +115,13 @@ class TestDriver(IntegrationTestCase):
 		self.assertIn(frappe.db.get_value("Customer", self.customer, "customer_name"), h["text"])
 		self.assertIn("COLLECT", h["text"])
 		self.assertEqual(h["phone"], "233241112222")
+
+	def test_home_page_only_for_couriers(self):
+		self.assertEqual(driver.home_page(self.user), "rx-driver")  # a website user with Rx Courier
+		self.assertIsNone(driver.home_page("Administrator"))  # holds every role, but uses the desk
+		staff = "_rxt_staff@example.com"
+		if not frappe.db.exists("User", staff):
+			frappe.get_doc({"doctype": "User", "email": staff, "first_name": "Staff", "send_welcome_email": 0, "user_type": "System User", "roles": [{"role": "Rx Courier"}, {"role": "Sales User"}]}).insert(ignore_permissions=True)
+		self.assertIsNone(driver.home_page(staff))  # a desk user who also delivers keeps the desk
+		self.assertIsNone(driver.home_page(self.make_user("_rxt_portal@example.com")))  # no Rx Courier
+

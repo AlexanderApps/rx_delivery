@@ -26,6 +26,18 @@ METHODS = ("Cash", "MoMo", "Not collected")
 MAX_IMAGE = 4 * 1024 * 1024
 
 
+def home_page(user: str | None = None) -> str | None:
+	"""Frappe's get_website_user_home_page hook (it's asked for every logged-in user's home page):
+	the driver page for a courier with a website login, None for everyone else (desk users keep
+	their default app or /desk)."""
+	user = user or frappe.session.user
+	if user in ("Guest", "Administrator"):
+		return None
+	if frappe.get_cached_value("User", user, "user_type") != "Website User":
+		return None
+	return "rx-driver" if COURIER_ROLE in frappe.get_roles(user) else None
+
+
 def courier_of(user: str | None = None) -> str | None:
 	user = user or frappe.session.user
 	if user == "Guest":

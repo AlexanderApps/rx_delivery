@@ -12,8 +12,10 @@ after_migrate = "rx_delivery.install.after_migrate"
 # WhatsApp links from the desk (the country code for local numbers)
 app_include_js = ["/assets/rx_delivery/js/rx_delivery_desk.js"]
 
-# couriers (no desk) land on their driver page
-role_home_page = {"Rx Courier": "rx-driver"}
+# couriers (website users with Rx Courier) land on their driver page; nobody else. Not
+# role_home_page: Administrator holds every role, and Frappe sends a desk user with a role home
+# page there instead of their default app.
+get_website_user_home_page = "rx_delivery.driver.home_page"
 
 # "Create → Delivery" on submitted sales; "Send run by WhatsApp" on Delivery Trip
 doctype_js = {
