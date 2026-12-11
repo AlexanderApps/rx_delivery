@@ -39,10 +39,23 @@ def text(kind: str, d) -> str:
 		reason=_(d.get("failure_reason") or "").lower(),
 		name=d.get("name") or "",
 	)
+	# the delivery code: only in the pharmacy's own message, never the courier's (On my way)
+	code = d.get("delivery_code") if kind == "out" else None
+	if code:
+		from rx_delivery.rx_delivery.doctype.rx_delivery.rx_delivery import ask_code
+
+		code = code if ask_code() else None
+	values.update(
+		code=code or "",
+		code_line=(" " + _("Your delivery code is {0}: give it to the courier only when you have your order.").format(code)) if code else "",
+	)
 	try:
-		return tpl.format_map(values).strip()
+		out = tpl.format_map(values).strip()
 	except (ValueError, IndexError):
-		return DEFAULTS[kind].format_map(values).strip()
+		out = DEFAULTS[kind].format_map(values).strip()
+	if code and "{code" not in tpl:
+		out += values["code_line"]
+	return out
 
 
 def link(kind: str, d) -> dict:

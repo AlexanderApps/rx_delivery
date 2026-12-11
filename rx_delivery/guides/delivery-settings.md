@@ -36,11 +36,14 @@ rx_setup's admin guide, *Deliveries*.
 | **Default City** | For addresses typed at the till. |
 | **Phone Country Code** | For WhatsApp links: 024… becomes 23324…. |
 | **Cash / MoMo Goes To** | The payment modes whose accounts a cash-up puts the money in. |
+| **Ask for a Delivery Code** | Off by default. Each delivery gets a 4-digit code for the customer; the courier enters it to record it delivered. |
 | **Messages to Customers** | Your wording: Out for Delivery, On My Way, Delivered, Not Delivered. |
 
 Fill-ins for the messages: {customer} (first name), {pharmacy}, {courier}, {courier_phone},
 {amount}, {amount_line} ("Please have GH₵ 36.00 ready (cash or MoMo)." when there's money
-to collect), {reason}, {name}. A broken message falls back to the standard wording.
+to collect), {reason}, {name}; in Out for Delivery only, {code} and {code_line} ("Your delivery
+code is 4821: give it to the courier only when you have your order."), added at the end when
+codes are asked for and the wording has neither. A broken message falls back to the standard wording.
 
 ## Who can do what
 

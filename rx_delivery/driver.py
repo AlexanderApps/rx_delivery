@@ -13,6 +13,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, get_url, now_datetime
 
 from rx_delivery.delivery import OPEN
+from rx_delivery.rx_delivery.doctype.rx_delivery.rx_delivery import ask_code
 
 
 def messages_text(kind, d):
@@ -24,6 +25,7 @@ COURIER_ROLE = "Rx Courier"
 REASONS = ("Not home", "Wrong address", "Refused", "Couldn't pay", "Unreachable", "Other")
 METHODS = ("Cash", "MoMo", "Not collected")
 MAX_IMAGE = 4 * 1024 * 1024
+CODE_TRIES = 5  # wrong codes a courier may enter for one delivery (a day); staff aren't limited
 
 
 def home_page(user: str | None = None) -> str | None:
@@ -105,6 +107,8 @@ def my_runs() -> dict:
 		)
 		names = [s.rx_delivery for s in stops if s.rx_delivery]
 		rows = {r.name: r for r in frappe.get_all("Rx Delivery", {"name": ("in", names or [""])}, STOP_FIELDS)}
+		# whether to ask for the customer's code (never the code itself)
+		coded = set(frappe.get_all("Rx Delivery", {"name": ("in", names or [""]), "delivery_code": ("is", "set")}, pluck="name")) if ask_code() else set()
 		t.stops = []
 		for s in stops:
 			r = rows.get(s.rx_delivery)
@@ -113,6 +117,7 @@ def my_runs() -> dict:
 			r.address_text = address_text(r.pop("address_display"), r.landmark)
 			r.wa = wa_number(r.whatsapp or r.phone)
 			r.idx = s.idx
+			r.needs_code = r.name in coded
 			r.on_way = messages_text("on_way", {**r, "courier": name, "company": t.company})
 			t.stops.append(r)
 		t.company_name = frappe.get_cached_value("Company", t.company, "company_name")
@@ -170,6 +175,7 @@ def delivered(
 	signature: str | None = None,
 	lat: float | None = None,
 	lng: float | None = None,
+	code: str | None = None,
 ) -> str:
 	d = frappe.get_doc("Rx Delivery", name)
 	_check(d)
@@ -177,6 +183,7 @@ def delivered(
 		return d.status  # sent twice (the page retries when offline)
 	if d.status != "Out for delivery":
 		frappe.throw(_("{0} is {1}, not out for delivery.").format(name, _(d.status)))
+	without_code = _check_code(d, code)
 	received_by = cstr(received_by).strip()
 	if d.controlled and (not received_by or not cint(id_checked)):
 		frappe.throw(_("Controlled drugs: check the recipient's ID and write their name."))
@@ -195,8 +202,41 @@ def delivered(
 	d.status, d.delivered_at, d.recorded_by = "Delivered", now_datetime(), frappe.session.user
 	d.flags.ignore_permissions = True
 	d.save()
+	if without_code:
+		d.add_comment("Info", _("Recorded as delivered without the delivery code."))
 	_visit(d)
 	return d.status
+
+
+def _check_code(d, code) -> bool:
+	"""The customer's delivery code, when the delivery has one and codes are asked for. The
+	courier must give it, and gets CODE_TRIES goes; staff may record without it (noted).
+	Returns True when it was recorded without the code."""
+	if not d.delivery_code or not ask_code():
+		return False
+	staff = frappe.has_permission("Rx Delivery", "write", d.name)
+	given = re.sub(r"\D", "", cstr(code))
+	if not given:
+		if staff:
+			d.code_confirmed = 0
+			return True
+		frappe.throw(_("Ask the customer for their delivery code."), title=_("Delivery code"))
+	# wrong tries are counted in the cache: a failed request rolls the database back
+	key = frappe.cache.make_key(f"rx_delivery_code_tries:{d.name}")
+	tries = cint(frappe.cache.get(key))
+	if not staff and tries >= CODE_TRIES:
+		frappe.throw(_("Too many wrong codes for this delivery. Call the pharmacy to record it."), title=_("Delivery code"))
+	if given != d.delivery_code:
+		frappe.cache.incr(key)
+		frappe.cache.expire(key, 24 * 3600)
+		left = CODE_TRIES - tries - 1
+		msg = _("That isn't the customer's delivery code.")
+		if not staff:
+			msg += " " + (_("{0} tries left.").format(left) if left > 0 else _("Call the pharmacy to record it."))
+		frappe.throw(msg, title=_("Delivery code"))
+	frappe.cache.delete(key)
+	d.code_confirmed = 1
+	return False
 
 
 @frappe.whitelist()

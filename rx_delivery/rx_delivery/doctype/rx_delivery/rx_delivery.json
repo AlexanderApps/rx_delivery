@@ -45,6 +45,7 @@
   "sb_run",
   "trip",
   "courier",
+  "delivery_code",
   "cb5",
   "packed_at",
   "out_at",
@@ -52,6 +53,7 @@
   "sb_proof",
   "received_by",
   "id_checked",
+  "code_confirmed",
   "collected_amount",
   "collected_method",
   "recorded_by",
@@ -320,6 +322,16 @@
    "in_standard_filter": 1
   },
   {
+   "fieldname": "delivery_code",
+   "fieldtype": "Data",
+   "label": "Delivery Code",
+   "read_only": 1,
+   "no_copy": 1,
+   "length": 8,
+   "depends_on": "eval:doc.delivery_code",
+   "description": "For the customer only: the courier asks them for it at the door."
+  },
+  {
    "fieldname": "cb5",
    "fieldtype": "Column Break"
   },
@@ -359,6 +371,14 @@
    "fieldtype": "Check",
    "label": "ID Checked",
    "read_only": 1
+  },
+  {
+   "fieldname": "code_confirmed",
+   "fieldtype": "Check",
+   "label": "Code Confirmed",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.delivery_code"
   },
   {
    "fieldname": "collected_amount",
@@ -506,7 +526,7 @@
  "sort_field": "creation",
  "sort_order": "DESC",
  "track_changes": 1,
- "modified": "2026-12-07 20:00:00.000000",
+ "modified": "2026-12-11 12:00:00.000000",
  "owner": "Administrator",
  "creation": "2026-12-07 18:00:00.000000",
  "modified_by": "Administrator",

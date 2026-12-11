@@ -39,6 +39,7 @@ main { padding:1rem; max-width:640px; margin:0 auto; padding-bottom:calc(2rem + 
 .sheet { width:100%; max-width:640px; max-height:92vh; overflow:auto; background:var(--card); border-radius:1.25rem 1.25rem 0 0; padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
 .sheet h3 { margin:.25rem 0 1rem; font-size:1.1rem; }
 .f { display:block; margin-bottom:.9rem; font-size:.82rem; font-weight:600; color:var(--mut); }
+.f input.code { font-size:1.6rem; letter-spacing:.5em; text-align:center; font-weight:700; padding:.6rem; }
 .f input[type=text], .f input[type=number], .f textarea { display:block; width:100%; margin-top:.35rem; padding:.75rem .85rem; border:1px solid var(--line); border-radius:.75rem; background:var(--bg); color:var(--ink); font-size:1rem; }
 .seg { display:flex; gap:.4rem; margin-top:.35rem; flex-wrap:wrap; }
 .seg button { flex:1; min-width:30%; padding:.7rem .5rem; border:1px solid var(--line); border-radius:.75rem; background:var(--bg); color:var(--ink); font-weight:600; }
@@ -238,6 +239,7 @@ window.csrf_token = "{{ csrf_token }}";
 		if (kind === "failed") return failedSheet(s);
 		const collect = s.payment === "Collect on delivery" && +s.amount_to_collect;
 		const bg = sheet(`<h3>Delivered: ${esc(s.customer_name)}</h3>
+			${s.needs_code ? `<label class="f">Delivery code (ask the customer) *<input type="text" class="code" name="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="••••"></label>` : ""}
 			${collect ? `<div class="f">Payment (${esc(money(s.amount_to_collect, s.currency))} to collect)<div class="seg" data-seg="method"><button type="button" data-v="Cash">Cash</button><button type="button" data-v="MoMo">MoMo</button><button type="button" data-v="Not collected">Not paid</button></div></div>
 				<label class="f">Amount collected<input type="number" inputmode="decimal" name="amount" value="${esc(s.amount_to_collect)}"></label>` : ""}
 			<label class="f">Who received it${s.controlled ? " *" : ""}<input type="text" name="received_by" autocomplete="off" placeholder="Their name"></label>
@@ -264,18 +266,42 @@ window.csrf_token = "{{ csrf_token }}";
 			img.src = photo;
 			img.hidden = false;
 		};
-		$("[data-ok]", bg).onclick = async () => {
+		const ok = $("[data-ok]", bg);
+		ok.onclick = async () => {
 			const received_by = $("[name=received_by]", bg).value.trim();
+			const code = s.needs_code ? $("[name=code]", bg).value.replace(/\D/g, "") : null;
+			if (s.needs_code && code.length !== 4) return toast("Enter the customer's 4-digit delivery code.", true);
 			if (collect && !method) return toast("How did they pay?", true);
 			if (s.controlled && (!received_by || !$("[name=id]", bg).checked)) return toast("Controlled drugs: check their ID and write their name.", true);
 			const pos = await where();
-			const args = { name, received_by, id_checked: s.controlled ? 1 : 0, collected_method: collect ? method : null, collected_amount: collect ? +$("[name=amount]", bg).value || 0 : null, photo, signature: sig.get(), ...pos };
-			bg.remove();
-			send("delivered", args, `${s.customer_name}: delivered`);
-			s.status = "Delivered";
-			s.received_by = received_by;
-			keep(DKEY, data);
-			render();
+			const args = { name, received_by, id_checked: s.controlled ? 1 : 0, collected_method: collect ? method : null, collected_amount: collect ? +$("[name=amount]", bg).value || 0 : null, photo, signature: sig.get(), code, ...pos };
+			const label = `${s.customer_name}: delivered`;
+			const done = () => {
+				bg.remove();
+				s.status = "Delivered";
+				s.received_by = received_by;
+				keep(DKEY, data);
+				render();
+			};
+			// with a code and a signal: checked now, so a wrong code can be put right at the door
+			if (s.needs_code && navigator.onLine && !queue.length) {
+				ok.disabled = true;
+				ok.textContent = "Checking…";
+				try {
+					await call("delivered", args);
+					toast(`${label}.`);
+					return done();
+				} catch (e) {
+					if (!e.net) {
+						ok.disabled = false;
+						ok.textContent = "Delivered";
+						return toast(e.message, true);
+					}
+				}
+			}
+			send("delivered", args, label);
+			if (s.needs_code && !navigator.onLine) toast(`${label}: saved; the code is checked when you're back online.`);
+			done();
 		};
 	}
 	function failedSheet(s) {

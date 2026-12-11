@@ -4,9 +4,20 @@ Delivered, or Failed → Returned (rx_delivery.trips keeps it in step with the D
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, now_datetime
+from frappe.utils import cint, flt, now_datetime
 
 OPEN = ("Pending", "Packed")
+
+
+def ask_code() -> bool:
+	"""Rx Delivery Settings' "Ask for a Delivery Code" (off unless ticked)."""
+	return bool(cint(frappe.db.get_single_value("Rx Delivery Settings", "ask_code")))
+
+
+def new_code() -> str:
+	import secrets
+
+	return f"{secrets.randbelow(10000):04d}"
 
 
 class RxDelivery(Document):
@@ -28,6 +39,9 @@ class RxDelivery(Document):
 			self.fee = flt(frappe.db.get_value("Rx Delivery Zone", self.zone, "fee"))
 		if not self.currency:
 			self.currency = frappe.get_cached_value("Company", self.company, "default_currency")
+		# not once it's left: the customer was never told a code the courier would then need
+		if not self.delivery_code and self.status in OPEN and ask_code():
+			self.delivery_code = new_code()
 
 	def on_trash(self):
 		if self.trip and frappe.db.get_value("Delivery Trip", self.trip, "docstatus") == 1:

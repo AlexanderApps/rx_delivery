@@ -102,6 +102,8 @@ when you log in). Your stops are in order.
 On each stop: **Call**, **WhatsApp**, **On my way** (a message to the customer), **Map**.
 
 **Delivered:**
+- the customer's **delivery code**, when the pharmacy uses codes: ask them for it (it was in
+  their message). A wrong code is refused; after 5 wrong tries, call the pharmacy;
 - how they paid: **Cash**, **MoMo** or **Not paid**, and the amount;
 - **who received it**;
 - **Take photo** and a **signature** if wanted;

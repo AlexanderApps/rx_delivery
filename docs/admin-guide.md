@@ -179,10 +179,18 @@ WhatsApp links for now: staff (or the courier) open them and press send. The wor
 
 Fill-ins: `{customer}` (first name), `{pharmacy}`, `{courier}`, `{courier_phone}`,
 `{amount}`, `{amount_line}` ("Please have GH₵ 36.00 ready (cash or MoMo)." when there's money
-to collect, else nothing), `{reason}`, `{name}`. A broken template falls back to the standard
+to collect, else nothing), `{reason}`, `{name}`; in Out for Delivery only, `{code}` and
+`{code_line}` (the delivery code; added at the end when codes are on and the wording has
+neither). A broken template falls back to the standard
 wording. Each message opened is noted in the delivery's timeline.
 
 An SMS provider can later send the same wording automatically (`rx_delivery.messages`).
+
+**Delivery code** (off by default): tick **Ask for a Delivery Code** in Rx Delivery Settings.
+Each open delivery gets a 4-digit code, sent only in the Out for Delivery message (never in
+the courier's On my way or the handover note, and not on the driver page). The courier enters
+it to record Delivered; 5 wrong tries a day lock them out of that delivery. Staff may record
+without it (noted in the timeline; **Code Confirmed** off).
 
 ## 9. Who can do what
 
@@ -223,4 +231,5 @@ An SMS provider can later send the same wording automatically (`rx_delivery.mess
 | *Your account isn't linked to a courier* on the driver page | Put their user on their **Rx Courier**. |
 | Cash-up: *Purchase Order is needed* | The courier's Supplier was made elsewhere: the cash-up allows it to be invoiced without an order; if it still fails, tick *Allow Purchase Invoice Creation Without Purchase Order* on the Supplier. |
 | Cash-up: *No Pay on Delivery account for…* | Run **Set Up for the Till** (it makes the company's clearing account). |
+| Courier: *Too many wrong codes* | Record it from the desk (**Record → Delivered**), with or without the code. |
 | WhatsApp opens the wrong number | Check **Phone Country Code** in the settings, and the delivery's phone. |

@@ -67,6 +67,11 @@ function rxd_delivered(frm) {
 	const d = frm.doc;
 	const collect = d.payment === "Collect on delivery" && d.amount_to_collect;
 	const fields = [];
+	if (d.delivery_code && frappe.boot.rx_delivery?.ask_code)
+		fields.push({
+			fieldname: "code", fieldtype: "Data", label: __("Delivery Code (from the customer)"), length: 4,
+			description: __("Leave it empty to record the delivery without the code (noted on the delivery)."),
+		});
 	if (collect)
 		fields.push(
 			{ fieldname: "collected_method", fieldtype: "Select", label: __("Paid As"), options: ["", "Cash", "MoMo", "Not collected"], reqd: 1 },

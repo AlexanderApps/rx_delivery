@@ -232,6 +232,8 @@ class RxDispatch {
 }
 
 frappe.dom.set_style(`
+.rxd { padding: 1rem clamp(.75rem, 2.5vw, 2rem) 0; max-width: 1600px; margin: 0 auto; }
+@media (max-width: 575px) { .rxd { padding: .75rem .5rem 0; } }
 .rxd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.25rem; padding: .25rem 0 2rem; }
 @media (max-width: 991px) { .rxd-grid { grid-template-columns: 1fr; } }
 .rxd-bar { position: sticky; top: calc(var(--navbar-height, 48px) + 8px); z-index: 3; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;

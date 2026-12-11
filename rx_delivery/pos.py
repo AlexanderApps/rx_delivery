@@ -274,4 +274,7 @@ def _clearing_account(company: str) -> str | None:
 
 def boot_session(bootinfo) -> None:
 	if frappe.session.user != "Guest" and frappe.db.exists("DocType", SETTINGS):
-		bootinfo["rx_delivery"] = {"cc": cstr(frappe.db.get_single_value(SETTINGS, "country_code") or "").strip("+ ")}
+		bootinfo["rx_delivery"] = {
+			"cc": cstr(frappe.db.get_single_value(SETTINGS, "country_code") or "").strip("+ "),
+			"ask_code": cint(frappe.db.get_single_value(SETTINGS, "ask_code")),
+		}

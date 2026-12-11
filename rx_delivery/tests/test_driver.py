@@ -82,6 +82,37 @@ class TestDriver(IntegrationTestCase):
 			driver.delivered(name, received_by="Ama", collected_method="Cash")
 		driver.delivered(name, received_by="Ama", id_checked=1, collected_method="Cash")
 
+	def test_delivery_code(self):
+		frappe.db.set_single_value("Rx Delivery Settings", "ask_code", 1)
+		_trip, (name, other) = self.out(2)
+		d = frappe.get_doc("Rx Delivery", name)
+		self.assertRegex(d.delivery_code, r"^\d{4}$")
+		from rx_delivery import messages
+
+		self.assertIn(d.delivery_code, messages.text("out", d))  # the pharmacy's message has it
+		self.assertNotIn(d.delivery_code, messages.text("on_way", d))  # the courier's doesn't
+		frappe.cache.delete(frappe.cache.make_key(f"rx_delivery_code_tries:{name}"))
+		frappe.set_user(self.user)
+		stop = driver.my_runs()["trips"][0].stops[0]
+		self.assertTrue(stop.needs_code)
+		self.assertNotIn("delivery_code", stop)
+		with self.assertRaisesRegex(frappe.ValidationError, "delivery code"):
+			driver.delivered(name, collected_method="Cash")
+		wrong = "0000" if d.delivery_code != "0000" else "1111"
+		with self.assertRaisesRegex(frappe.ValidationError, "tries left"):
+			driver.delivered(name, collected_method="Cash", code=wrong)
+		driver.delivered(name, collected_method="Cash", code=d.delivery_code)
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Rx Delivery", name, ["status", "code_confirmed"]), ("Delivered", 1))
+		driver.delivered(other, collected_method="Cash")  # staff: without the code, noted
+		self.assertEqual(frappe.db.get_value("Rx Delivery", other, "code_confirmed"), 0)
+		self.assertTrue(frappe.db.exists("Comment", {"reference_name": other, "content": ("like", "%without the delivery code%")}))
+
+	def test_no_code_unless_asked(self):
+		frappe.db.set_single_value("Rx Delivery Settings", "ask_code", 0)
+		_trip, (name,) = self.out()
+		self.assertFalse(frappe.db.get_value("Rx Delivery", name, "delivery_code"))
+
 	def test_not_their_run(self):
 		_trip, (name,) = self.out()
 		frappe.set_user(self.make_user("_rxt_other@example.com"))

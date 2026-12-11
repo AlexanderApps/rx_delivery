@@ -55,10 +55,20 @@ Tick the deliveries (or a zone's box), pick the **courier**, **Create trip**: a 
 Taken off a draft trip, a delivery goes back on the board. Cancelling a submitted trip puts
 what wasn't delivered back. The trip completes by itself when every stop is done.
 
+## Delivery code (optional)
+
+Off unless **Ask for a Delivery Code** is ticked in Rx Delivery Settings. Then each delivery
+gets a 4-digit **Delivery Code** (on the delivery). The customer gets it in the **Out for
+Delivery** message (or you tell them); the courier never sees it. At the door the courier asks
+for it and enters it to record **Delivered**: a wrong code is refused, and after 5 wrong tries
+the courier must call the pharmacy. Staff recording a delivery can enter the code, or leave it
+empty: the delivery is then noted *without the delivery code*. **Code Confirmed** shows which.
+
 ## Recording at the door
 
 Couriers with a login record it on their phone. For others, on the delivery: **Record →
-Delivered** (how it was paid, who received it, ID for controlled drugs) or **Record → Not
+Delivered** (the delivery code if asked for, how it was paid, who received it, ID for
+controlled drugs) or **Record → Not
 Delivered** (why).
 
 ## When it isn't delivered

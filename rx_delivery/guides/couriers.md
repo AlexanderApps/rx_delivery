@@ -27,7 +27,8 @@ Link** copies the address.
 Their stops are in order, with **Call**, **WhatsApp**, **On my way** (a message to the
 customer) and **Map**.
 
-- **Delivered**: how they paid (**Cash**, **MoMo**, **Not paid**) and the amount, who received
+- **Delivered**: the customer's **delivery code** when asked for (checked there and then; with
+  no data, when back online), how they paid (**Cash**, **MoMo**, **Not paid**) and the amount, who received
   it, a **photo** and a **signature** if wanted; controlled drugs: their **ID** and **name**.
 
 - **Not delivered**: why (not home, wrong address, refused, couldn't pay, unreachable, other).
