@@ -56,7 +56,7 @@ Or **New Delivery** on the dispatch board, for anything else.
 Rx Home → **Deliveries** (or Sell → Deliveries).
 
 **Waiting**, by zone. Each card shows the customer, phone, directions, items and:
-- **Collect GH₵…** or **Prepaid**;
+- **Collect GH₵…**, **Prepaid** or **On account** (nothing to collect);
 - **Controlled · needs a pharmacist** / **Controlled · checked**;
 - **Cold chain**;
 - **No address**: it can't go on a trip until it has one (open it and pick or add an

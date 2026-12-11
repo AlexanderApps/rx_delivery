@@ -11,6 +11,13 @@ Each order to deliver is an **Rx Delivery**: made from the till's **Deliver** bu
 the customer, address, phone, items and whether to collect what's unpaid). Or **New
 Delivery** on the dispatch board.
 
+**Sales Orders, tracked only** (wholesale, special orders): a delivery made from a Sales Order
+that isn't billed yet is **On account** by default: nothing to collect, no zone fee. It goes
+through the board, trips, the driver page and the delivery code like any other; it moves no
+stock and bills nothing, so make the Delivery Note and Sales Invoice as usual. To have couriers
+collect the order total instead: **Deliveries from Sales Orders → Collect on delivery** in Rx
+Delivery Settings. **Payment** on the delivery can always be changed.
+
 | Status | Means |
 |---|---|
 | **Pending** | Waiting for a courier |
@@ -24,7 +31,7 @@ Delivery** on the dispatch board.
 
 Rx Home → **Deliveries**. Waiting deliveries, by zone. On each card:
 
-- **Collect GH₵…** or **Prepaid**;
+- **Collect GH₵…**, **Prepaid** or **On account** (nothing to collect);
 - **Controlled · needs a pharmacist** / **Controlled · checked**; **Cold chain**;
 - **No address**: it can't go on a trip until it has one.
 

@@ -31,11 +31,12 @@ class RxDelivery(Document):
 			self.address_display = get_address_display(frappe.get_doc("Address", self.address).as_dict())
 		elif not self.address:
 			self.address_display = None
-		if self.payment == "Prepaid":
+		if self.payment in ("Prepaid", "On account"):
 			self.amount_to_collect = 0
 		elif not flt(self.amount_to_collect):
 			self.amount_to_collect = flt(self.grand_total)
-		if self.zone and self.is_new() and not flt(self.fee):
+		# a Sales Order's delivery is tracked, not charged: no zone fee suggested
+		if self.zone and self.is_new() and not flt(self.fee) and self.source_type != "Sales Order":
 			self.fee = flt(frappe.db.get_value("Rx Delivery Zone", self.zone, "fee"))
 		if not self.currency:
 			self.currency = frappe.get_cached_value("Company", self.company, "default_currency")

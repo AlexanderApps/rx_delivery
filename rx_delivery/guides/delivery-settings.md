@@ -34,6 +34,7 @@ rx_setup's admin guide, *Deliveries*.
 | **Delivery Fee Item** | The non-stock item the fee is charged as. |
 | **Pay on Delivery** | The payment mode for customers paying the courier. Its account is a clearing account, emptied at the courier's cash-up. |
 | **Default City** | For addresses typed at the till. |
+| **Deliveries from Sales Orders** | For an order not yet billed. **On account** (default): tracked only, nothing to collect, no zone fee. **Collect on delivery**: the courier collects the order total. |
 | **Phone Country Code** | For WhatsApp links: 024… becomes 23324…. |
 | **Cash / MoMo Goes To** | The payment modes whose accounts a cash-up puts the money in. |
 | **Show Items on the Driver Page** | On by default. Off: the courier sees each delivery's number (as on the package label), not what's in it. A delivery's **Items on Driver Page** (Show / Hide) overrides it. |

@@ -12,6 +12,7 @@
   "cb1",
   "city",
   "country_code",
+  "so_payment",
   "sb_cashup",
   "cash_mode",
   "cb_cu",
@@ -66,6 +67,14 @@
    "label": "Phone Country Code",
    "default": "233",
    "description": "For WhatsApp links: 024… becomes 23324…"
+  },
+  {
+   "fieldname": "so_payment",
+   "fieldtype": "Select",
+   "label": "Deliveries from Sales Orders",
+   "options": "On account\nCollect on delivery",
+   "default": "On account",
+   "description": "For an order not yet billed. On account: tracked only, nothing to collect and no zone fee. Collect on delivery: the courier collects the order total (an advance on the order at cash-up)."
   },
   {
    "fieldname": "sb_cashup",
@@ -167,7 +176,7 @@
   }
  ],
  "track_changes": 1,
- "modified": "2026-12-11 13:00:00.000000",
+ "modified": "2026-12-11 13:30:00.000000",
  "creation": "2026-12-07 19:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",

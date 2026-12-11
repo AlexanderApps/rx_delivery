@@ -9,6 +9,7 @@ from rx_delivery.rx_delivery.doctype.rx_delivery import rx_delivery as rxd
 class TestDelivery(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
+		frappe.db.set_single_value("Rx Delivery Settings", "so_payment", "Collect on delivery")  # these orders are paid at the door
 		self.company = frappe.db.get_value("Company", {}, "name")
 		self.customer = frappe.db.get_value("Customer", {"disabled": 0}, "name")
 		self.item = frappe.db.get_value("Item", {"disabled": 0, "is_sales_item": 1, "has_variants": 0, "is_stock_item": 1}, "name")
@@ -51,6 +52,13 @@ class TestDelivery(IntegrationTestCase):
 		if frappe.db.exists("Rx Courier", name):
 			return frappe.get_doc("Rx Courier", name)
 		return frappe.get_doc({"doctype": "Rx Courier", "courier_name": name, "kind": "External rider", "phone": "0241234567", **kw}).insert()
+
+	def test_sales_order_on_account(self):
+		"""Tracking only (the default): nothing to collect, no zone fee."""
+		frappe.db.set_single_value("Rx Delivery Settings", "so_payment", "On account")
+		zone = frappe.get_doc({"doctype": "Rx Delivery Zone", "zone_name": "_RxT OA Zone", "fee": 15}).insert()
+		d = frappe.get_doc({**delivery.build(self.order()), "zone": zone.name}).insert()
+		self.assertEqual((d.payment, d.amount_to_collect, d.fee), ("On account", 0, 0))
 
 	def test_from_a_sale(self):
 		so = self.order()

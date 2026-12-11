@@ -113,7 +113,7 @@ class RxDispatch {
 		chips.push(
 			r.payment === "Collect on delivery"
 				? `<span class="rxd-chip warn">${__("Collect {0}", [this.money(r.amount_to_collect, r.currency)])}</span>`
-				: `<span class="rxd-chip">${__("Prepaid")}</span>`
+				: `<span class="rxd-chip">${__(r.payment === "On account" ? "On account" : "Prepaid")}</span>`
 		);
 		if (!r.address) chips.push(`<span class="rxd-chip bad">${__("No address")}</span>`);
 		const where = [r.landmark, r.gps_code].filter(Boolean).join(" · ") || (r.address_display || "").replace(/<br>/g, ", ").replace(/<[^>]+>/g, "");

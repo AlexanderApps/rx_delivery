@@ -166,7 +166,7 @@ window.csrf_token = "{{ csrf_token }}";
 		const done = s.status !== "Out for delivery";
 		const tags = [];
 		if (s.payment === "Collect on delivery" && +s.amount_to_collect) tags.push(`<span class="pill warn">Collect ${esc(money(s.amount_to_collect, s.currency))}</span>`);
-		else tags.push(`<span class="pill">Paid</span>`);
+		else tags.push(`<span class="pill">${s.payment === "On account" ? "On account" : "Paid"}</span>`);
 		if (s.controlled) tags.push(`<span class="pill bad">Check ID · get their name</span>`);
 		if (s.cold_chain) tags.push(`<span class="pill cold">Keep cold</span>`);
 		if (done)

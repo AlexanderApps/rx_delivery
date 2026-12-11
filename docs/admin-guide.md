@@ -29,7 +29,7 @@ employee, an external rider, a third party (Bolt, Yango) or a subcontractor.
 
 ```
 Sale (POS Next, Sales Invoice, Delivery Note, Sales Order)
-  → Rx Delivery (address, zone, fee, collect?, controlled / cold chain)
+  → Rx Delivery (address, zone, fee, collect / prepaid / on account, controlled / cold chain)
   → dispatch board → Delivery Trip (ERPNext's own: driver, vehicle, stops)
   → the courier: driver page on their phone, or a WhatsApp handover note
   → delivered / not delivered (proof, money collected)
@@ -154,6 +154,10 @@ account instead of the till's cash. The invoice is paid; the money is with the c
 | Pay on Delivery not paid at the door | the customer (on their invoice: now owed) | |
 | Collected on an invoice beyond Pay on Delivery | | the customer (on that invoice) |
 | Collected on a Sales Order | | the customer (an advance on the order) |
+
+An **On account** delivery (a Sales Order tracked only; the default for unbilled orders, see
+**Deliveries from Sales Orders** in Rx Delivery Settings) collects nothing and posts nothing:
+it only counts towards the courier's pay. Bill it with the usual Delivery Note and Sales Invoice.
 
 The courier's pay is a separate **Purchase Invoice** from their Supplier (item
 `COURIER-PAY`, account *Courier Expenses* under Indirect Expenses). Employees aren't paid per

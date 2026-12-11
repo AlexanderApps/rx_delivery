@@ -8,6 +8,7 @@ from rx_delivery import delivery, pos
 class TestCashup(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
+		frappe.db.set_single_value("Rx Delivery Settings", "so_payment", "Collect on delivery")  # these orders are paid at the door
 		pos.set_up()
 		frappe.clear_document_cache("Rx Delivery Settings", "Rx Delivery Settings")
 		self.profile = frappe.db.get_value("POS Profile", {"disabled": 0, "name": ("like", "%Teshie%")}, ["name", "company", "warehouse"], as_dict=True)

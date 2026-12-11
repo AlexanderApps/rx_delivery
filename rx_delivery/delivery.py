@@ -54,6 +54,10 @@ def _payment(doc) -> tuple[str, float]:
 		return ("Collect on delivery", due) if due > 0 else ("Prepaid", 0)
 	if flt(doc.get("per_billed")) >= 100:
 		return "Prepaid", 0
+	if doc.doctype == "Sales Order":
+		# Rx Delivery Settings: tracked only (On account, the default) or the courier collects
+		mode = frappe.db.get_single_value("Rx Delivery Settings", "so_payment") or "On account"
+		return (mode, total) if mode == "Collect on delivery" else ("On account", 0)
 	return "Collect on delivery", total
 
 

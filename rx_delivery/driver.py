@@ -347,7 +347,7 @@ def handover(trip: str) -> dict:
 			tags.append(_("COLLECT {0}").format(money(r.amount_to_collect, r.currency)))
 			due += flt(r.amount_to_collect)
 		else:
-			tags.append(_("Paid"))
+			tags.append(_("On account") if r.payment == "On account" else _("Paid"))
 		if r.controlled:
 			tags.append(_("check ID, get their name"))
 		if r.cold_chain:

@@ -220,9 +220,10 @@
    "fieldname": "payment",
    "fieldtype": "Select",
    "label": "Payment",
-   "options": "Prepaid\nCollect on delivery",
+   "options": "Prepaid\nCollect on delivery\nOn account",
    "default": "Prepaid",
-   "reqd": 1
+   "reqd": 1,
+   "description": "On account: nothing to collect; billed and paid outside the run (wholesale, special orders)."
   },
   {
    "fieldname": "amount_to_collect",
@@ -534,7 +535,7 @@
  "sort_field": "creation",
  "sort_order": "DESC",
  "track_changes": 1,
- "modified": "2026-12-11 13:00:00.000000",
+ "modified": "2026-12-11 13:30:00.000000",
  "owner": "Administrator",
  "creation": "2026-12-07 18:00:00.000000",
  "modified_by": "Administrator",

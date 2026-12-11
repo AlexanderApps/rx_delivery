@@ -6,7 +6,7 @@ frappe.query_reports["Deliveries"] = {
 		{ fieldname: "zone", label: __("Zone"), fieldtype: "Link", options: "Rx Delivery Zone" },
 		{ fieldname: "courier", label: __("Courier"), fieldtype: "Link", options: "Rx Courier" },
 		{ fieldname: "status", label: __("Status"), fieldtype: "Select", options: ["", "Pending", "Packed", "Out for delivery", "Delivered", "Failed", "Returned"] },
-		{ fieldname: "payment", label: __("Payment"), fieldtype: "Select", options: ["", "Prepaid", "Collect on delivery"] },
+		{ fieldname: "payment", label: __("Payment"), fieldtype: "Select", options: ["", "Prepaid", "Collect on delivery", "On account"] },
 	],
 	formatter(value, row, column, data, default_formatter) {
 		if (column.fieldname === "name" && data?.name)

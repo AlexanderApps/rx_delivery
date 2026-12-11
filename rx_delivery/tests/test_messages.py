@@ -8,6 +8,7 @@ from rx_delivery import delivery, messages, trips
 class TestMessages(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")
+		frappe.db.set_single_value("Rx Delivery Settings", "so_payment", "Collect on delivery")  # these orders are paid at the door
 		self.company = frappe.db.get_value("Company", {}, "name")
 		self.customer = frappe.db.get_value("Customer", {"disabled": 0}, "name")
 		self.item = frappe.db.get_value("Item", {"disabled": 0, "is_sales_item": 1, "has_variants": 0, "is_stock_item": 1}, "name")
