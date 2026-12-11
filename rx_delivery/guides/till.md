@@ -18,8 +18,9 @@ order: 39
    - **GhanaPost GPS**: e.g. GA-183-8164;
    - **Zone**.
 4. **Deliver.** The fee goes on the cart as a *Delivery Fee* line and the button turns blue.
-5. Take payment. If **the customer pays the courier**, choose **Pay on Delivery** (all or
-   part).
+5. Take payment. If **the customer pays the courier**, tap **Pay on Delivery**: what's left
+   to pay goes on it, ready to complete. To split, add the cash or MoMo part first; the keypad
+   still edits the amount.
 6. Complete the sale: the delivery is on the dispatch board.
 
 - A returning customer's last address, GPS code and zone are filled in.

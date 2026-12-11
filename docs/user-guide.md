@@ -33,7 +33,9 @@ at the end of the day. Setting it up: see the [admin guide](admin-guide.md).
 4. **Deliver.** The fee goes on the cart as a *Delivery Fee* line and the button turns blue.
 5. Take payment:
    - paid now: as usual;
-   - **the customer pays the courier**: choose **Pay on Delivery** (all or part).
+   - **the customer pays the courier**: tap **Pay on Delivery**. What's left to pay goes on it
+     straight away, ready for **Complete Payment**. To split, add the cash or MoMo part first:
+     Pay on Delivery then takes the rest. The keypad still edits the amount.
 6. Complete the sale. The delivery is on the dispatch board.
 
 - A returning customer's last address, GPS code and zone are filled in.

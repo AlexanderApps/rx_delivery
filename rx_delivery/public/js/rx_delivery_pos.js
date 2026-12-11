@@ -136,6 +136,49 @@
 		return origPost.call(this, msg, ...rest);
 	};
 
+	// ---- Pay on Delivery takes the whole amount when picked --------------------------------------
+	// In POS Next's Complete Payment, tapping a payment method only selects it; a long press adds
+	// what's left to pay. Tapping Pay on Delivery while it holds nothing yet does that long press
+	// (POS Next's own quickAddPayment): the remaining amount goes on it, ready to complete. With an
+	// amount on it already, a tap is a tap (the keypad edits it as usual); paid part by cash or
+	// MoMo first, Pay on Delivery takes the rest.
+	const LONG_PRESS = 560; // POS Next's is 500 ms
+	let pressing = null; // the button being long-pressed for the cashier
+	function podButton(target) {
+		const mode = opts?.pay_on_delivery;
+		const btn = target?.closest?.("button");
+		if (!mode || !btn || btn === pressing) return null;
+		const label = [...btn.querySelectorAll("span")].find((x) => x.textContent.trim() === t(mode) || x.textContent.trim() === mode);
+		return label ? { btn, label } : null;
+	}
+	const holdsAmount = (btn, label) => /\d/.test(btn.textContent.replace(label.textContent, "")); // the amount shown beside the name
+	function press(type, btn) {
+		btn.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 77, pointerType: "mouse", isPrimary: true, button: 0 }));
+	}
+	document.addEventListener("pointerup", (e) => {
+		if (!e.isTrusted) return;
+		const hit = podButton(e.target);
+		if (!hit || hit.btn.disabled || holdsAmount(hit.btn, hit.label)) return;
+		setTimeout(() => {
+			// after POS Next's own tap (it selects the method)
+			pressing = hit.btn;
+			press("pointerdown", hit.btn);
+			setTimeout(() => {
+				press("pointerup", hit.btn); // the long press has fired: this only resets it
+				pressing = null;
+			}, LONG_PRESS);
+		}, 0);
+	});
+	// moving the mouse away would cancel POS Next's long press: not while it's ours
+	for (const type of ["pointerleave", "pointercancel"])
+		document.addEventListener(
+			type,
+			(e) => {
+				if (pressing && e.target === pressing) e.stopImmediatePropagation();
+			},
+			true
+		);
+
 	// ---- on screen ------------------------------------------------------------------------------
 	const ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`;
 	let side, head;
