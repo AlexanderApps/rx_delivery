@@ -16,6 +16,8 @@
   "cash_mode",
   "cb_cu",
   "momo_mode",
+  "sb_driver",
+  "driver_items",
   "sb_code",
   "ask_code",
   "sb_msgs",
@@ -88,6 +90,18 @@
    "options": "Mode of Payment"
   },
   {
+   "fieldname": "sb_driver",
+   "fieldtype": "Section Break",
+   "label": "Driver Page"
+  },
+  {
+   "fieldname": "driver_items",
+   "fieldtype": "Check",
+   "label": "Show Items on the Driver Page",
+   "default": "1",
+   "description": "Off: the courier sees the delivery's number (e.g. RXD-2026-00004, as on the package label) but not what's in it. A delivery can say otherwise (Items on Driver Page)."
+  },
+  {
    "fieldname": "sb_code",
    "fieldtype": "Section Break",
    "label": "Delivery Code"
@@ -153,7 +167,7 @@
   }
  ],
  "track_changes": 1,
- "modified": "2026-12-11 12:00:00.000000",
+ "modified": "2026-12-11 13:00:00.000000",
  "creation": "2026-12-07 19:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",

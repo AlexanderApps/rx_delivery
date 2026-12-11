@@ -186,6 +186,10 @@ wording. Each message opened is noted in the delivery's timeline.
 
 An SMS provider can later send the same wording automatically (`rx_delivery.messages`).
 
+**Items on the driver page** (on by default): untick **Show Items on the Driver Page** in Rx
+Delivery Settings when the package's label number is enough; the courier then sees the number,
+not the contents. A delivery's **Items on Driver Page** (Show / Hide) overrides it either way.
+
 **Delivery code** (off by default): tick **Ask for a Delivery Code** in Rx Delivery Settings.
 Each open delivery gets a 4-digit code, sent only in the Out for Delivery message (never in
 the courier's On my way or the handover note, and not on the driver page). The courier enters

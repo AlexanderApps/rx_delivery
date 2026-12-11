@@ -99,6 +99,9 @@ done.
 Open **/rx-driver** on your phone (the pharmacy gives you the link and a login; you land there
 when you log in). Your stops are in order.
 
+Each stop shows its **delivery number** (the same as on the package label, e.g.
+RXD-2026-00004) and, if the pharmacy shows them, the **items** to check with the customer.
+
 On each stop: **Call**, **WhatsApp**, **On my way** (a message to the customer), **Map**.
 
 **Delivered:**

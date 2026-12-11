@@ -79,8 +79,14 @@ def wa_number(phone: str | None) -> str:
 STOP_FIELDS = [
 	"name", "status", "customer_name", "phone", "whatsapp", "address_display", "landmark", "gps_code", "latitude",
 	"longitude", "payment", "amount_to_collect", "currency", "controlled", "cold_chain", "notes", "items_summary",
-	"fee", "received_by", "collected_amount", "collected_method", "failure_reason",
+	"fee", "received_by", "collected_amount", "collected_method", "failure_reason", "driver_items",
 ]  # fmt: skip
+
+
+def items_shown() -> bool:
+	"""Rx Delivery Settings' "Show Items on the Driver Page" (on unless unticked)."""
+	v = frappe.db.get_single_value("Rx Delivery Settings", "driver_items")
+	return True if v is None else bool(cint(v))
 
 
 @frappe.whitelist()
@@ -100,6 +106,7 @@ def my_runs() -> dict:
 	)
 	# under way, and today's finished ones (so a finished run doesn't vanish)
 	trips = [t for t in trips if t.status != "Completed" or getdate(t.departure_time) == getdate(today())]
+	show_items = items_shown()
 	out = []
 	for t in trips:
 		stops = frappe.get_all(
@@ -118,6 +125,9 @@ def my_runs() -> dict:
 			r.wa = wa_number(r.whatsapp or r.phone)
 			r.idx = s.idx
 			r.needs_code = r.name in coded
+			# what's in it: per delivery, else the settings (the package's label number is always shown)
+			if not ({"Show": True, "Hide": False}.get(r.pop("driver_items") or "", show_items)):
+				r.items_summary = None
 			r.on_way = messages_text("on_way", {**r, "courier": name, "company": t.company})
 			t.stops.append(r)
 		t.company_name = frappe.get_cached_value("Company", t.company, "company_name")

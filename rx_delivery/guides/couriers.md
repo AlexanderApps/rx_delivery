@@ -24,7 +24,9 @@ Give the courier a **User** (a website user is enough). They get the *Rx Courier
 **/rx-driver** on their phone, and land there when they log in. The trip's **Driver Page
 Link** copies the address.
 
-Their stops are in order, with **Call**, **WhatsApp**, **On my way** (a message to the
+Their stops are in order, each with its delivery number (as on the package label) and, unless
+turned off (**Show Items on the Driver Page**, or **Items on Driver Page** on the delivery),
+what's in it. Each has **Call**, **WhatsApp**, **On my way** (a message to the
 customer) and **Map**.
 
 - **Delivered**: the customer's **delivery code** when asked for (checked there and then; with

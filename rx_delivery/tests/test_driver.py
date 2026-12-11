@@ -108,6 +108,22 @@ class TestDriver(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Rx Delivery", other, "code_confirmed"), 0)
 		self.assertTrue(frappe.db.exists("Comment", {"reference_name": other, "content": ("like", "%without the delivery code%")}))
 
+	def test_items_on_the_driver_page(self):
+		_trip, (shown, hidden) = self.out(2)
+		frappe.db.set_single_value("Rx Delivery Settings", "driver_items", 0)
+		frappe.db.set_value("Rx Delivery", shown, "driver_items", "Show")
+		frappe.set_user(self.user)
+		stops = {s.name: s for s in driver.my_runs()["trips"][0].stops}
+		self.assertTrue(stops[shown].items_summary)
+		self.assertIsNone(stops[hidden].items_summary)
+		frappe.set_user("Administrator")
+		frappe.db.set_single_value("Rx Delivery Settings", "driver_items", 1)
+		frappe.db.set_value("Rx Delivery", hidden, "driver_items", "Hide")
+		frappe.set_user(self.user)
+		stops = {s.name: s for s in driver.my_runs()["trips"][0].stops}
+		self.assertTrue(stops[shown].items_summary)
+		self.assertIsNone(stops[hidden].items_summary)
+
 	def test_no_code_unless_asked(self):
 		frappe.db.set_single_value("Rx Delivery Settings", "ask_code", 0)
 		_trip, (name,) = self.out()

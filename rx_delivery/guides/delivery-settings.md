@@ -36,6 +36,7 @@ rx_setup's admin guide, *Deliveries*.
 | **Default City** | For addresses typed at the till. |
 | **Phone Country Code** | For WhatsApp links: 024… becomes 23324…. |
 | **Cash / MoMo Goes To** | The payment modes whose accounts a cash-up puts the money in. |
+| **Show Items on the Driver Page** | On by default. Off: the courier sees each delivery's number (as on the package label), not what's in it. A delivery's **Items on Driver Page** (Show / Hide) overrides it. |
 | **Ask for a Delivery Code** | Off by default. Each delivery gets a 4-digit code for the customer; the courier enters it to record it delivered. |
 | **Messages to Customers** | Your wording: Out for Delivery, On My Way, Delivered, Not Delivered. |
 
