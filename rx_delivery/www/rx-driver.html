@@ -62,18 +62,34 @@ canvas.sig { display:block; width:100%; height:150px; margin-top:.35rem; border:
 	<span id="net" class="pill" hidden></span>
 	<button class="icon-btn" id="refresh" aria-label="Refresh">↻</button>
 </header>
-<main id="main">{% if not linked %}<div class="empty">Your account isn't linked to a courier yet. Ask the pharmacy to add you on Rx Courier.</div>{% endif %}</main>
+<main id="main"></main>
 <script>
 window.csrf_token = "{{ csrf_token }}";
 (() => {
-	const linked = {{ 1 if linked else 0 }};
-	if (!linked) return;
+	const linked = {{ 1 if linked else 0 }}, guest = {{ 1 if guest else 0 }};
 	const $ = (s, r = document) => r.querySelector(s);
+	// a run link (#run=<key>): this trip only, without an account (rx_delivery.run_link)
+	const RUN = (location.hash.match(/[#&]run=([\w-]{20,64})/) || [])[1] || null;
+	if (!RUN) {
+		if (guest) return location.replace("/login?redirect-to=" + encodeURIComponent("/rx-driver"));
+		if (!linked) return ($("#main").innerHTML = `<div class="empty">Your account isn't linked to a courier yet. Ask the pharmacy to add you on Rx Courier.</div>`);
+	}
 	const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 	const money = (v, cur) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "GHS" }).format(+v || 0); } catch (e) { return (+v || 0).toFixed(2); } };
-	const M = "rx_delivery.driver.";
-	const QKEY = "rx_driver_queue", DKEY = "rx_driver_runs";
+	const M = RUN ? "rx_delivery.run_link." : "rx_delivery.driver.";
+	const NAMES = RUN ? { my_runs: "run" } : {};
+	const QKEY = RUN ? `rx_run_queue:${RUN.slice(0, 12)}` : "rx_driver_queue", DKEY = RUN ? `rx_run_list:${RUN.slice(0, 12)}` : "rx_driver_runs";
 	const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+	// this phone's id for the link (with One Phone per Run Link, only the first phone may use it)
+	const DEVICE = (() => {
+		let id = null;
+		try { id = localStorage.getItem("rx_run_device"); } catch (e) {}
+		if (!id) {
+			id = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, "0")).join("");
+			try { localStorage.setItem("rx_run_device", id); } catch (e) {}
+		}
+		return id;
+	})();
 	const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Phone storage is full: send what's waiting first.", true); } };
 	let data = load(DKEY, null);
 	let queue = load(QKEY, []);
@@ -89,7 +105,10 @@ window.csrf_token = "{{ csrf_token }}";
 	async function call(method, args) {
 		let r;
 		try {
-			r = await fetch(`/api/method/${M}${method}`, { method: "POST", headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.csrf_token, Accept: "application/json" }, body: JSON.stringify(args || {}) });
+			const headers = { "Content-Type": "application/json", Accept: "application/json" };
+			if (window.csrf_token) headers["X-Frappe-CSRF-Token"] = window.csrf_token;
+			const body = RUN ? { ...(args || {}), k: RUN, device: DEVICE } : args || {};
+			r = await fetch(`/api/method/${M}${NAMES[method] || method}`, { method: "POST", headers, body: JSON.stringify(body) });
 		} catch (e) { const err = new Error("offline"); err.net = true; throw err; }
 		const j = await r.json().catch(() => ({}));
 		if (r.status >= 502 || r.status === 0) { const err = new Error("offline"); err.net = true; throw err; }
@@ -138,7 +157,10 @@ window.csrf_token = "{{ csrf_token }}";
 			data = await call("my_runs");
 			keep(DKEY, data);
 		} catch (e) {
-			if (!e.net) return ($("#main").innerHTML = `<div class="empty">${esc(e.message)}</div>`);
+			if (!e.net) {
+				if (RUN) try { localStorage.removeItem(DKEY); } catch (x) {} // expired or stopped: don't keep the customers' details
+				return ($("#main").innerHTML = `<div class="empty">${esc(e.message)}</div>`);
+			}
 			if (!quiet) toast("Offline: showing your last list.");
 		}
 		render();
@@ -150,7 +172,7 @@ window.csrf_token = "{{ csrf_token }}";
 		map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>',
 	};
 	function render() {
-		$("#sub").textContent = data?.courier || "";
+		$("#sub").textContent = [data?.courier, data?.until && `link works until ${data.until}`].filter(Boolean).join(" · ");
 		const trips = data?.trips || [];
 		if (!trips.length) return ($("#main").innerHTML = `<div class="empty">No runs right now. When the pharmacy sends you out, your stops show here.</div>`);
 		$("#main").innerHTML = trips

@@ -1,5 +1,6 @@
 // Delivery Trip: send the run to the courier by WhatsApp (the handover note for third parties,
-// handy for anyone), and the driver page link for couriers who use it.
+// handy for anyone), a run link (the driver page for this trip, no account needed), and the
+// driver page link for couriers who log in.
 frappe.ui.form.on("Delivery Trip", {
 	// cancelled: the stops are back on the dispatch board, but a courier on the road doesn't see
 	// the trip go, so offer to tell them
@@ -70,6 +71,17 @@ frappe.ui.form.on("Delivery Trip", {
 			});
 			d.show();
 		});
+		// a run link: the driver page for this trip, for a courier without an account
+		if (frm.doc.docstatus === 1 && !["Completed", "Cancelled"].includes(frm.doc.status)) {
+			frm.add_custom_button(__("Send Run Link"), () => send_run_link(frm));
+			if (frm.doc.rx_link_hash && frappe.datetime.str_to_obj(frm.doc.rx_link_expires) > new Date())
+				frm.add_custom_button(__("Stop Run Link"), () =>
+					frappe.confirm(__("Stop the run link? The courier can't record with it any more."), async () => {
+						await frappe.call({ method: "rx_delivery.run_link.stop", args: { trip: frm.doc.name } });
+						frm.reload_doc();
+					})
+				);
+		}
 		if (frm.doc.docstatus === 1)
 			frm.add_custom_button(__("Driver Page Link"), async () => {
 				const r = await frappe.call("rx_delivery.driver.driver_link");
@@ -77,3 +89,36 @@ frappe.ui.form.on("Delivery Trip", {
 			});
 	},
 });
+
+function send_run_link(frm) {
+	const make = async () => {
+		const m = (await frappe.call({ method: "rx_delivery.run_link.make", args: { trip: frm.doc.name }, freeze: true })).message;
+		frm.reload_doc();
+		const d = new frappe.ui.Dialog({
+			title: __("Run link for {0}", [m.courier || ""]),
+			fields: [
+				{ fieldname: "text", fieldtype: "Small Text", label: __("Message"), default: m.text },
+				{
+					fieldtype: "HTML",
+					options: `<p class="text-muted small">${__("The link opens this trip's stops on their phone, to record each delivery: no account needed. Sending a new link stops this one.")}</p>`,
+				},
+			],
+			primary_action_label: m.phone ? __("Open WhatsApp") : __("Copy"),
+			primary_action: (v) => {
+				if (m.phone) window.open(`https://wa.me/${m.phone}?text=${encodeURIComponent(v.text)}`, "_blank", "noopener");
+				else frappe.utils.copy_to_clipboard(v.text);
+				d.hide();
+			},
+			secondary_action_label: __("Copy"),
+			secondary_action: () => frappe.utils.copy_to_clipboard(d.get_value("text")),
+		});
+		d.show();
+	};
+	// only the newest link works: say so before replacing one that still works
+	if (frm.doc.rx_link_hash && frappe.datetime.str_to_obj(frm.doc.rx_link_expires) > new Date())
+		frappe.confirm(
+			__("A run link sent earlier works until {0}. Send a new one? The earlier link stops working.", [frappe.datetime.str_to_user(frm.doc.rx_link_expires)]),
+			make
+		);
+	else make();
+}

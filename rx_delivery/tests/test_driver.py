@@ -173,3 +173,91 @@ class TestDriver(IntegrationTestCase):
 		self.assertIsNone(driver.home_page(staff))  # a desk user who also delivers keeps the desk
 		self.assertIsNone(driver.home_page(self.make_user("_rxt_portal@example.com")))  # no Rx Courier
 
+
+
+class TestRunLink(IntegrationTestCase):
+	"""A courier without an account records the run from the trip's run link."""
+
+	setUp, tearDown, make_user, out = TestDriver.setUp, TestDriver.tearDown, TestDriver.make_user, TestDriver.out
+	PHONE = "a1b2c3d4e5f60718293a4b5c"
+
+	def link(self, trip):
+		from rx_delivery import run_link
+
+		frappe.set_user("Administrator")
+		m = run_link.make(trip.name)
+		return m, m["url"].split("#run=")[1]
+
+	def test_run_link_records_the_run(self):
+		from rx_delivery import run_link
+
+		trip, (first, second) = self.out(2)
+		m, key = self.link(trip)
+		self.assertIn(m["url"], m["text"])
+		self.assertTrue(m["phone"].startswith("233"))
+		self.assertNotEqual(frappe.db.get_value("Delivery Trip", trip.name, "rx_link_hash"), key)  # only a hash is kept
+		frappe.set_user("Guest")
+		r = run_link.run(key, device=self.PHONE)
+		self.assertEqual([s.name for s in r["trips"][0].stops], [first, second])
+		self.assertEqual(r["courier"], "_RxT Rider")
+		run_link.delivered(key, first, device=self.PHONE, received_by="Ama", collected_method="Cash")
+		run_link.failed(key, second, device=self.PHONE, reason="Not home")
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Rx Delivery", first, ["status", "recorded_by"]), ("Delivered", None))
+		self.assertEqual(frappe.db.get_value("Rx Delivery", second, "status"), "Failed")
+		self.assertTrue(frappe.db.exists("Comment", {"reference_name": first, "content": ("like", "%with the run link%")}))
+
+	def test_one_phone_and_only_its_trip(self):
+		from rx_delivery import run_link
+
+		trip, (name,) = self.out()
+		_other_trip, (other,) = self.out()
+		_m, key = self.link(trip)
+		frappe.set_user("Guest")
+		run_link.run(key, device=self.PHONE)
+		with self.assertRaisesRegex(frappe.PermissionError, "another phone"):
+			run_link.run(key, device="ffffffffffffffffffffffff")
+		with self.assertRaisesRegex(frappe.PermissionError, "isn't on your run"):
+			run_link.delivered(key, other, device=self.PHONE, collected_method="Cash")
+		frappe.set_user("Administrator")
+		frappe.db.set_single_value("Rx Delivery Settings", "run_link_one_phone", 0)
+		frappe.set_user("Guest")
+		run_link.run(key, device="ffffffffffffffffffffffff")  # forwarding allowed when switched off
+
+	def test_new_link_expired_cancelled(self):
+		from rx_delivery import run_link
+
+		trip, _names = self.out()
+		_m, old = self.link(trip)
+		_m, key = self.link(trip)
+		frappe.set_user("Guest")
+		with self.assertRaisesRegex(frappe.PermissionError, "doesn't work any more"):
+			run_link.run(old, device=self.PHONE)
+		with self.assertRaisesRegex(frappe.PermissionError, "doesn't work any more"):
+			run_link.run("not-a-real-key-at-all-xxxxx", device=self.PHONE)
+		run_link.run(key, device=self.PHONE)
+		frappe.set_user("Administrator")
+		frappe.db.set_value("Delivery Trip", trip.name, "rx_link_expires", add_days(nowdate(), -1))
+		frappe.set_user("Guest")
+		with self.assertRaisesRegex(frappe.PermissionError, "expired"):
+			run_link.run(key, device=self.PHONE)
+		frappe.set_user("Administrator")
+		_m, key = self.link(trip)
+		run_link.stop(trip.name)
+		frappe.set_user("Guest")
+		with self.assertRaisesRegex(frappe.PermissionError, "doesn't work any more"):
+			run_link.run(key, device=self.PHONE)
+		frappe.set_user("Administrator")
+		_m, key = self.link(trip)
+		frappe.db.set_value("Delivery Trip", trip.name, "docstatus", 2)
+		frappe.set_user("Guest")
+		with self.assertRaisesRegex(frappe.PermissionError, "cancelled"):
+			run_link.run(key, device=self.PHONE)
+
+	def test_staff_only_send_links(self):
+		from rx_delivery import run_link
+
+		trip, _names = self.out()
+		frappe.set_user(self.user)  # the courier: can't make links
+		with self.assertRaises(frappe.PermissionError):
+			run_link.make(trip.name)

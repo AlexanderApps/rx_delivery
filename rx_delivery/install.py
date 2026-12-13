@@ -30,6 +30,9 @@ def after_migrate() -> None:
 	_perms("Rx Dispatcher")
 	ensure_fields()
 	pos_fields()
+	from rx_delivery.run_link import ensure_fields as link_fields
+
+	link_fields()
 	from rx_delivery.trips import heal_cancelled
 
 	heal_cancelled()  # deliveries a cancelled or discarded trip left behind

@@ -3,7 +3,8 @@ the same Delivered / Failed for staff recording a third party's run, Try again a
 what wasn't delivered, and the run as a WhatsApp handover note.
 
 Who may record a delivery: the courier it's out with (their User on Rx Courier, role Rx
-Courier), or staff who can edit Rx Delivery."""
+Courier), staff who can edit Rx Delivery, or whoever holds the trip's run link (run_link.py:
+the same page without an account)."""
 
 import base64
 import re
@@ -106,33 +107,37 @@ def my_runs() -> dict:
 	)
 	# under way, and today's finished ones (so a finished run doesn't vanish)
 	trips = [t for t in trips if t.status != "Completed" or getdate(t.departure_time) == getdate(today())]
-	show_items = items_shown()
-	out = []
 	for t in trips:
-		stops = frappe.get_all(
-			"Delivery Stop", {"parent": t.name, "parenttype": "Delivery Trip"}, ["idx", "rx_delivery", "details"], order_by="idx asc"
-		)
-		names = [s.rx_delivery for s in stops if s.rx_delivery]
-		rows = {r.name: r for r in frappe.get_all("Rx Delivery", {"name": ("in", names or [""])}, STOP_FIELDS)}
-		# whether to ask for the customer's code (never the code itself)
-		coded = set(frappe.get_all("Rx Delivery", {"name": ("in", names or [""]), "delivery_code": ("is", "set")}, pluck="name")) if ask_code() else set()
-		t.stops = []
-		for s in stops:
-			r = rows.get(s.rx_delivery)
-			if not r:
-				continue
-			r.address_text = address_text(r.pop("address_display"), r.landmark)
-			r.wa = wa_number(r.whatsapp or r.phone)
-			r.idx = s.idx
-			r.needs_code = r.name in coded
-			# what's in it: per delivery, else the settings (the package's label number is always shown)
-			if not ({"Show": True, "Hide": False}.get(r.pop("driver_items") or "", show_items)):
-				r.items_summary = None
-			r.on_way = messages_text("on_way", {**r, "courier": name, "company": t.company})
-			t.stops.append(r)
-		t.company_name = frappe.get_cached_value("Company", t.company, "company_name")
-		out.append(t)
-	return {"courier": c.courier_name, "trips": out, "reasons": REASONS, "methods": METHODS}
+		trip_stops(t, name)
+	return {"courier": c.courier_name, "trips": trips, "reasons": REASONS, "methods": METHODS}
+
+
+def trip_stops(t, courier: str | None):
+	"""The trip's stops for the driver page, in order (t gets .stops and .company_name)."""
+	show_items = items_shown()
+	stops = frappe.get_all(
+		"Delivery Stop", {"parent": t.name, "parenttype": "Delivery Trip"}, ["idx", "rx_delivery", "details"], order_by="idx asc"
+	)
+	names = [s.rx_delivery for s in stops if s.rx_delivery]
+	rows = {r.name: r for r in frappe.get_all("Rx Delivery", {"name": ("in", names or [""])}, STOP_FIELDS)}
+	# whether to ask for the customer's code (never the code itself)
+	coded = set(frappe.get_all("Rx Delivery", {"name": ("in", names or [""]), "delivery_code": ("is", "set")}, pluck="name")) if ask_code() else set()
+	t.stops = []
+	for s in stops:
+		r = rows.get(s.rx_delivery)
+		if not r:
+			continue
+		r.address_text = address_text(r.pop("address_display"), r.landmark)
+		r.wa = wa_number(r.whatsapp or r.phone)
+		r.idx = s.idx
+		r.needs_code = r.name in coded
+		# what's in it: per delivery, else the settings (the package's label number is always shown)
+		if not ({"Show": True, "Hide": False}.get(r.pop("driver_items") or "", show_items)):
+			r.items_summary = None
+		r.on_way = messages_text("on_way", {**r, "courier": courier, "company": t.company})
+		t.stops.append(r)
+	t.company_name = frappe.get_cached_value("Company", t.company, "company_name")
+	return t
 
 
 # ---- recording ------------------------------------------------------------------------------
@@ -189,6 +194,16 @@ def delivered(
 ) -> str:
 	d = frappe.get_doc("Rx Delivery", name)
 	_check(d)
+	return record_delivered(d, received_by, collected_amount, collected_method, id_checked, photo, signature, lat, lng, code)
+
+
+def record_delivered(
+	d, received_by=None, collected_amount=None, collected_method=None, id_checked=0, photo=None, signature=None,
+	lat=None, lng=None, code=None, via: str | None = None,
+) -> str:
+	"""Delivered, once who may record it is settled. via: the courier, when recorded with the
+	run link (no user to put in Recorded By)."""
+	name = d.name
 	if d.status == "Delivered":
 		return d.status  # sent twice (the page retries when offline)
 	if d.status != "Out for delivery":
@@ -209,9 +224,11 @@ def delivered(
 	d.photo = _attach(d, photo, "photo") or d.photo
 	d.signature = _attach(d, signature, "signature") or d.signature
 	d.proof_lat, d.proof_lng = flt(lat) or None, flt(lng) or None
-	d.status, d.delivered_at, d.recorded_by = "Delivered", now_datetime(), frappe.session.user
+	d.status, d.delivered_at, d.recorded_by = "Delivered", now_datetime(), None if via else frappe.session.user
 	d.flags.ignore_permissions = True
 	d.save()
+	if via:
+		d.add_comment("Info", _("Recorded as delivered by {0} with the run link.").format(via))
 	if without_code:
 		d.add_comment("Info", _("Recorded as delivered without the delivery code."))
 	_visit(d)
@@ -253,6 +270,11 @@ def _check_code(d, code) -> bool:
 def failed(name: str, reason: str, note: str | None = None, lat: float | None = None, lng: float | None = None) -> str:
 	d = frappe.get_doc("Rx Delivery", name)
 	_check(d)
+	return record_failed(d, reason, note, lat, lng)
+
+
+def record_failed(d, reason, note=None, lat=None, lng=None, via: str | None = None) -> str:
+	name = d.name
 	if d.status == "Failed":
 		return d.status
 	if d.status != "Out for delivery":
@@ -263,9 +285,11 @@ def failed(name: str, reason: str, note: str | None = None, lat: float | None = 
 		frappe.throw(_("Say what happened."))
 	d.failure_reason, d.failure_note = reason, cstr(note).strip() or None
 	d.proof_lat, d.proof_lng = flt(lat) or None, flt(lng) or None
-	d.status, d.failed_at, d.recorded_by = "Failed", now_datetime(), frappe.session.user
+	d.status, d.failed_at, d.recorded_by = "Failed", now_datetime(), None if via else frappe.session.user
 	d.flags.ignore_permissions = True
 	d.save()
+	if via:
+		d.add_comment("Info", _("Recorded as not delivered by {0} with the run link.").format(via))
 	_visit(d)
 	return d.status
 
