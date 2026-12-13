@@ -60,7 +60,8 @@ Tick the deliveries (or a zone's box), pick the **courier**, **Create trip**: a 
 4. Third parties: **Send Run by WhatsApp** (see *Couriers and the driver page*).
 
 Taken off a draft trip, a delivery goes back on the board. Cancelling a submitted trip puts
-what wasn't delivered back. The trip completes by itself when every stop is done.
+what wasn't delivered back on the board, with a note in each delivery's timeline, and offers a
+WhatsApp to the courier listing the stops to bring back. The trip completes by itself when every stop is done.
 
 ## Delivery code (optional)
 

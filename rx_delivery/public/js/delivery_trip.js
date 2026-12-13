@@ -1,6 +1,35 @@
 // Delivery Trip: send the run to the courier by WhatsApp (the handover note for third parties,
 // handy for anyone), and the driver page link for couriers who use it.
 frappe.ui.form.on("Delivery Trip", {
+	// cancelled: the stops are back on the dispatch board, but a courier on the road doesn't see
+	// the trip go, so offer to tell them
+	async after_cancel(frm) {
+		if (!(frm.doc.delivery_stops || []).some((s) => s.rx_delivery)) return;
+		const m = (await frappe.call("rx_delivery.trips.cancelled_notice", { trip: frm.doc.name })).message;
+		if (!m?.stops?.length) return;
+		const esc = frappe.utils.escape_html;
+		const d = new frappe.ui.Dialog({
+			title: __("Trip cancelled: tell {0}", [m.courier || __("the courier")]),
+			fields: [
+				{
+					fieldtype: "HTML",
+					options: `<p>${__("{0} delivery(ies) are back on the dispatch board:", [m.stops.length])}</p>
+						<ul>${m.stops.map((s) => `<li>${esc(s.name)} · ${esc(s.customer_name || "")}</li>`).join("")}</ul>
+						<p class="text-muted small">${__("A courier already out won't see the trip go: tell them to bring these back.")}</p>`,
+				},
+				{ fieldname: "text", fieldtype: "Small Text", label: __("Message"), default: m.text },
+			],
+			primary_action_label: m.phone ? __("WhatsApp {0}", [m.courier || ""]) : __("Copy"),
+			primary_action: (v) => {
+				if (m.phone) window.open(`https://wa.me/${m.phone}?text=${encodeURIComponent(v.text)}`, "_blank", "noopener");
+				else frappe.utils.copy_to_clipboard(v.text);
+				d.hide();
+			},
+			secondary_action_label: __("Close"),
+			secondary_action: () => d.hide(),
+		});
+		d.show();
+	},
 	refresh(frm) {
 		if (frm.is_new() || !(frm.doc.delivery_stops || []).some((s) => s.rx_delivery)) return;
 		frm.add_custom_button(__("Send Run by WhatsApp"), async () => {

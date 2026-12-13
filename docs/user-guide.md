@@ -91,7 +91,8 @@ check the recipient's **ID** and write their **name**.
 4. For a third party: **Send Run by WhatsApp** ([section 7](#7-third-parties-bolt-yango)).
 
 Taken off a draft trip, a delivery goes back on the board. Cancelling a submitted trip puts
-what wasn't delivered back on the board. The trip completes by itself when every stop is
+what wasn't delivered back on the board (noted in each delivery's timeline) and offers a WhatsApp
+to the courier listing the stops to bring back. The trip completes by itself when every stop is
 done.
 
 ## 6. On the road (couriers)

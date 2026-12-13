@@ -110,10 +110,47 @@ def on_update_after_submit(trip, method=None) -> None:
 
 
 def on_cancel(trip, method=None) -> None:
-	_release([n for n in _ours(trip) if frappe.db.get_value("Rx Delivery", n, "status") == "Out for delivery"])
+	"""What wasn't delivered goes back on the dispatch board, with a line in its timeline."""
+	back = [n for n in _ours(trip) if frappe.db.get_value("Rx Delivery", n, "status") in ("Out for delivery", *OPEN)]
+	_release([n for n in back if frappe.db.get_value("Rx Delivery", n, "status") == "Out for delivery"])
 	frappe.db.sql(
 		"update `tabRx Delivery` set trip=null, courier=null where trip=%s and status in ('Pending','Packed')", trip.name
 	)
+	for name in back:
+		frappe.get_doc(
+			{
+				"doctype": "Comment",
+				"comment_type": "Info",
+				"reference_doctype": "Rx Delivery",
+				"reference_name": name,
+				"content": _("Delivery Trip {0} was cancelled: back on the dispatch board.").format(trip.name),
+			}
+		).insert(ignore_permissions=True)
+
+
+@frappe.whitelist()
+def cancelled_notice(trip: str) -> dict:
+	"""After a trip is cancelled: the stops that came off the courier's run, and a WhatsApp
+	message to tell them (a courier already on the road doesn't see the trip go)."""
+	from rx_delivery.driver import wa_number
+
+	t = frappe.get_doc("Delivery Trip", trip)
+	t.check_permission("read")
+	names = _ours(t)
+	rows = frappe.get_all(
+		"Rx Delivery", {"name": ("in", names or [""]), "status": ("in", OPEN)}, ["name", "customer_name"], order_by="name"
+	)
+	c = frappe.db.get_value("Rx Courier", {"driver": t.driver}, ["courier_name", "phone", "whatsapp"], as_dict=True) if t.driver else None
+	order = {n: i for i, n in enumerate(names)}
+	rows.sort(key=lambda r: order.get(r.name, 0))
+	lines = [_("Run {0} is cancelled. Don't deliver these; bring them back to the pharmacy:").format(t.name)]
+	lines += [f"- {r.name} · {r.customer_name}" for r in rows]
+	return {
+		"courier": (c or {}).get("courier_name") or t.get("driver_name"),
+		"phone": wa_number((c or {}).get("whatsapp") or (c or {}).get("phone")) if c else "",
+		"stops": rows,
+		"text": "\n".join(lines),
+	}
 
 
 def on_trash(trip, method=None) -> None:

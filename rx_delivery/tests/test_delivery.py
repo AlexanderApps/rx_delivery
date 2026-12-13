@@ -133,6 +133,11 @@ class TestDelivery(IntegrationTestCase):
 		trip.submit()
 		trip.cancel()
 		self.assertEqual(frappe.db.get_value("Rx Delivery", d, ["status", "trip"]), ("Packed", None))
+		# noted on the delivery, and the courier can be told
+		self.assertTrue(frappe.db.exists("Comment", {"reference_name": d, "content": ("like", f"%{trip.name} was cancelled%")}))
+		notice = trips.cancelled_notice(trip.name)
+		self.assertEqual([s.name for s in notice["stops"]], [d])
+		self.assertIn(d, notice["text"])
 
 	def test_only_pharmacists_check(self):
 		d = delivery.create_from("Sales Order", self.order().name)
