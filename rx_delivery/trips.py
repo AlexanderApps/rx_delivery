@@ -128,6 +128,29 @@ def on_cancel(trip, method=None) -> None:
 		).insert(ignore_permissions=True)
 
 
+def heal_cancelled() -> list[str]:
+	"""Deliveries still on a cancelled trip and not done (Out for delivery, Pending, Packed):
+	back on the dispatch board, as cancelling the trip should have left them. Safe to run
+	any time; the board runs it when it loads."""
+	rows = frappe.db.sql(
+		"""select d.name, d.trip from `tabRx Delivery` d join `tabDelivery Trip` t on t.name = d.trip
+		where t.docstatus = 2 and d.status in ('Out for delivery', 'Pending', 'Packed')""",
+		as_dict=True,
+	)
+	for r in rows:
+		_release([r.name])
+		frappe.get_doc(
+			{
+				"doctype": "Comment",
+				"comment_type": "Info",
+				"reference_doctype": "Rx Delivery",
+				"reference_name": r.name,
+				"content": _("Delivery Trip {0} was cancelled: back on the dispatch board.").format(r.trip),
+			}
+		).insert(ignore_permissions=True)
+	return [r.name for r in rows]
+
+
 @frappe.whitelist()
 def cancelled_notice(trip: str) -> dict:
 	"""After a trip is cancelled: the stops that came off the courier's run, and a WhatsApp

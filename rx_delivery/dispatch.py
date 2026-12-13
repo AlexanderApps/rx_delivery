@@ -18,6 +18,10 @@ FIELDS = [
 @frappe.whitelist()
 def board(company: str | None = None) -> dict:
 	frappe.has_permission("Rx Delivery", "read", throw=True)
+	# anything a cancelled trip left behind goes back on the board first
+	from rx_delivery.trips import heal_cancelled
+
+	heal_cancelled()
 	filters = {"status": ("in", OPEN), "trip": ("is", "not set")}
 	if company:
 		filters["company"] = company

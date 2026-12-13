@@ -139,6 +139,20 @@ class TestDelivery(IntegrationTestCase):
 		self.assertEqual([s.name for s in notice["stops"]], [d])
 		self.assertIn(d, notice["text"])
 
+	def test_board_heals_a_cancelled_trip(self):
+		"""A delivery a cancelled trip left behind (still Out for delivery, still linked) goes
+		back on the board when the board loads."""
+		c = self.courier()
+		d = delivery.create_from("Sales Order", self.order().name)
+		frappe.db.set_value("Rx Delivery", d, "address", self.address())
+		trip = frappe.get_doc("Delivery Trip", trips.make_trip([d], c.name))
+		trip.submit()
+		frappe.db.set_value("Delivery Trip", trip.name, "docstatus", 2)  # cancelled without our hook
+		from rx_delivery import dispatch
+
+		self.assertIn(d, [w.name for w in dispatch.board()["waiting"]])
+		self.assertEqual(frappe.db.get_value("Rx Delivery", d, ["status", "trip"]), ("Pending", None))
+
 	def test_only_pharmacists_check(self):
 		d = delivery.create_from("Sales Order", self.order().name)
 		frappe.db.set_value("Rx Delivery", d, "controlled", 1)
