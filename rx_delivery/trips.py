@@ -141,13 +141,19 @@ def _back_on_board(trip, note: str) -> None:
 def heal_cancelled() -> list[str]:
 	"""Deliveries still on a cancelled trip and not done (Out for delivery, Pending, Packed):
 	back on the dispatch board, as cancelling the trip should have left them. Safe to run
-	any time; the board runs it when it loads."""
+	any time; the board queues it (one job at a time) when it finds any, and after_migrate
+	runs it."""
 	rows = frappe.db.sql(
 		"""select d.name, d.trip from `tabRx Delivery` d join `tabDelivery Trip` t on t.name = d.trip
 		where t.docstatus = 2 and d.status in ('Out for delivery', 'Pending', 'Packed')""",
 		as_dict=True,
 	)
+	done = []
 	for r in rows:
+		# locked and checked again: something else may have put it back meanwhile
+		if frappe.db.sql("select trip from `tabRx Delivery` where name=%s for update", r.name)[0][0] != r.trip:
+			continue
+		done.append(r.name)
 		_release([r.name])
 		frappe.get_doc(
 			{
@@ -158,7 +164,7 @@ def heal_cancelled() -> list[str]:
 				"content": _("Delivery Trip {0} was cancelled: back on the dispatch board.").format(r.trip),
 			}
 		).insert(ignore_permissions=True)
-	return [r.name for r in rows]
+	return done
 
 
 @frappe.whitelist()

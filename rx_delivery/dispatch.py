@@ -18,14 +18,24 @@ FIELDS = [
 @frappe.whitelist()
 def board(company: str | None = None) -> dict:
 	frappe.has_permission("Rx Delivery", "read", throw=True)
-	# anything a cancelled trip left behind goes back on the board first
-	from rx_delivery.trips import heal_cancelled
-
-	heal_cancelled()
-	filters = {"status": ("in", OPEN), "trip": ("is", "not set")}
+	# Waiting: not on a trip, or on one that was cancelled or discarded (the board only reads;
+	# putting those back properly is a background job, so two loads at once can't collide)
+	dead = frappe.db.sql_list(
+		"""select distinct d.trip from `tabRx Delivery` d join `tabDelivery Trip` t on t.name = d.trip
+		where t.docstatus = 2 and d.status in ('Out for delivery', 'Pending', 'Packed')"""
+	)
+	if dead:
+		frappe.enqueue(
+			"rx_delivery.trips.heal_cancelled", queue="short", job_id="rx_delivery:heal_cancelled", deduplicate=True,
+			enqueue_after_commit=True,
+		)
+	filters = {"status": ("in", OPEN)}
 	if company:
 		filters["company"] = company
-	waiting = frappe.get_list("Rx Delivery", filters=filters, fields=FIELDS, order_by="posting_date asc, creation asc", limit=500)
+	or_filters = [["trip", "is", "not set"]] + ([["trip", "in", dead]] if dead else [])
+	waiting = frappe.get_list(
+		"Rx Delivery", filters=filters, or_filters=or_filters, fields=FIELDS, order_by="posting_date asc, creation asc", limit=500
+	)
 	zones = frappe.get_all("Rx Delivery Zone", {"disabled": 0}, ["name", "fee", "areas"], order_by="name")
 	couriers = frappe.get_all(
 		"Rx Courier", {"disabled": 0}, ["name", "kind", "phone", "records", "vehicle_type"], order_by="courier_name"

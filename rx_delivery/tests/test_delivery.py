@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
@@ -150,8 +152,8 @@ class TestDelivery(IntegrationTestCase):
 		self.assertTrue(frappe.db.exists("Comment", {"reference_name": d, "content": ("like", f"%{trip.name} was discarded%")}))
 
 	def test_board_heals_a_cancelled_trip(self):
-		"""A delivery a cancelled trip left behind (still Out for delivery, still linked) goes
-		back on the board when the board loads."""
+		"""A delivery a cancelled trip left behind (still linked) shows on the board at once, and
+		a background job puts it back properly."""
 		c = self.courier()
 		d = delivery.create_from("Sales Order", self.order().name)
 		frappe.db.set_value("Rx Delivery", d, "address", self.address())
@@ -160,8 +162,13 @@ class TestDelivery(IntegrationTestCase):
 		frappe.db.set_value("Delivery Trip", trip.name, "docstatus", 2)  # cancelled without our hook
 		from rx_delivery import dispatch
 
-		self.assertIn(d, [w.name for w in dispatch.board()["waiting"]])
-		self.assertEqual(frappe.db.get_value("Rx Delivery", d, ["status", "trip"]), ("Pending", None))
+		frappe.db.set_value("Rx Delivery", d, "status", "Packed")  # left on the dead trip, not done
+		with patch("frappe.enqueue") as queued:
+			self.assertIn(d, [w.name for w in dispatch.board()["waiting"]])  # shown straight away
+			self.assertTrue(queued.called)  # and put back properly in the background
+		self.assertEqual(trips.heal_cancelled(), [d])
+		self.assertEqual(frappe.db.get_value("Rx Delivery", d, ["status", "trip"]), ("Packed", None))
+		self.assertEqual(trips.heal_cancelled(), [])  # nothing left to do
 
 	def test_only_pharmacists_check(self):
 		d = delivery.create_from("Sales Order", self.order().name)

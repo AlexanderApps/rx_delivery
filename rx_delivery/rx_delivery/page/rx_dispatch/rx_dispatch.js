@@ -24,6 +24,12 @@ class RxDispatch {
 	}
 
 	async load() {
+		if (this.loading) return this.loading; // opening the page fires load twice (page load and show)
+		this.loading = this._load().finally(() => (this.loading = null));
+		return this.loading;
+	}
+
+	async _load() {
 		const spin = window.rx_loader?.busy ? window.rx_loader.busy(this.$root[0]) : null;
 		try {
 			const r = await frappe.call({ method: "rx_delivery.dispatch.board" });
