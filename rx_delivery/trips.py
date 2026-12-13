@@ -3,7 +3,7 @@ rx_delivery), so trips, drivers, vehicles and route planning stay ERPNext's own:
   draft trip   the deliveries are on it (off the dispatch board); taken off, they're back
   submitted    out for delivery (a controlled-drug order must be checked by a pharmacist first)
   stop visited delivered
-  cancelled    what wasn't delivered goes back on the board"""
+  cancelled    what wasn't delivered goes back on the board (a discarded draft too)"""
 
 import frappe
 from frappe import _
@@ -109,8 +109,18 @@ def on_update_after_submit(trip, method=None) -> None:
 			frappe.db.set_value("Rx Delivery", name, {"status": "Delivered", "delivered_at": now_datetime()})
 
 
+def on_discard(trip, method=None) -> None:
+	"""A draft trip discarded (Frappe's Discard / Cancel on a draft: docstatus 2 without
+	on_cancel): its deliveries go back on the board, as from a cancelled trip."""
+	_back_on_board(trip, _("Delivery Trip {0} was discarded: back on the dispatch board."))
+
+
 def on_cancel(trip, method=None) -> None:
 	"""What wasn't delivered goes back on the dispatch board, with a line in its timeline."""
+	_back_on_board(trip, _("Delivery Trip {0} was cancelled: back on the dispatch board."))
+
+
+def _back_on_board(trip, note: str) -> None:
 	back = [n for n in _ours(trip) if frappe.db.get_value("Rx Delivery", n, "status") in ("Out for delivery", *OPEN)]
 	_release([n for n in back if frappe.db.get_value("Rx Delivery", n, "status") == "Out for delivery"])
 	frappe.db.sql(
@@ -123,7 +133,7 @@ def on_cancel(trip, method=None) -> None:
 				"comment_type": "Info",
 				"reference_doctype": "Rx Delivery",
 				"reference_name": name,
-				"content": _("Delivery Trip {0} was cancelled: back on the dispatch board.").format(trip.name),
+				"content": note.format(trip.name),
 			}
 		).insert(ignore_permissions=True)
 

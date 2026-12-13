@@ -36,6 +36,7 @@ doc_events = {
 		"on_submit": "rx_delivery.trips.on_submit",
 		"on_update_after_submit": "rx_delivery.trips.on_update_after_submit",
 		"on_cancel": "rx_delivery.trips.on_cancel",
+		"on_discard": "rx_delivery.trips.on_discard",  # a draft trip discarded (docstatus 2, no on_cancel)
 		"on_trash": "rx_delivery.trips.on_trash",
 	},
 }

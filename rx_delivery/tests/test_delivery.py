@@ -139,6 +139,16 @@ class TestDelivery(IntegrationTestCase):
 		self.assertEqual([s.name for s in notice["stops"]], [d])
 		self.assertIn(d, notice["text"])
 
+	def test_discarded_draft_trip_puts_back(self):
+		c = self.courier()
+		d = delivery.create_from("Sales Order", self.order().name)
+		frappe.db.set_value("Rx Delivery", d, "address", self.address())
+		trip = frappe.get_doc("Delivery Trip", trips.make_trip([d], c.name))
+		self.assertEqual(frappe.db.get_value("Rx Delivery", d, "trip"), trip.name)
+		trip.discard()
+		self.assertEqual(frappe.db.get_value("Rx Delivery", d, ["status", "trip"]), ("Pending", None))
+		self.assertTrue(frappe.db.exists("Comment", {"reference_name": d, "content": ("like", f"%{trip.name} was discarded%")}))
+
 	def test_board_heals_a_cancelled_trip(self):
 		"""A delivery a cancelled trip left behind (still Out for delivery, still linked) goes
 		back on the board when the board loads."""
