@@ -40,3 +40,19 @@ A **Journal Entry**:
 | Collected on a Sales Order | | the customer: an advance on the order |
 
 **Cancel** reverses both and frees the deliveries for another cash-up.
+
+## Checking the Pay on Delivery account
+
+A Pay on Delivery sale puts its amount into **Pay on Delivery Clearing**; the cash-up (or the
+sale's return) takes it out. So the account should hold exactly the Pay on Delivery sales not
+cashed up yet. **Pay on Delivery Reconciliation** (Money → Reports) checks that, as at a date:
+
+- each open sale with what's going on and what to do: *On the road*, *Delivered: cash up
+  Kofi*, *Not delivered: Try Again or Returned*, *Returned: submit the sale's return*;
+- in red: a sale taken out twice, open after its cash-up, or with no delivery; anything else
+  posted to the account (a journal entry by hand);
+- at the top: the **account balance**, what the **open sales** explain, **other postings**
+  and the **unexplained difference** (zero when it all agrees).
+
+Run it weekly (and before closing a month): cash up every courier, clear failed deliveries,
+and the open sales are only what's still on the road.

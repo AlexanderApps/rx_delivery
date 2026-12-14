@@ -123,6 +123,22 @@
    "child": 0,
    "collapsible": 1,
    "hidden": 0,
+   "icon": "hand-coins",
+   "indent": 0,
+   "is_default_module": 0,
+   "keep_closed": 0,
+   "label": "Pay on Delivery Reconciliation",
+   "link_to": "Pay on Delivery Reconciliation",
+   "link_type": "Report",
+   "open_in_new_tab": 0,
+   "show_arrow": 0,
+   "type": "Link"
+  },
+  {
+   "added": 0,
+   "child": 0,
+   "collapsible": 1,
+   "hidden": 0,
    "icon": "settings",
    "indent": 0,
    "is_default_module": 0,
@@ -135,7 +151,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-11 12:00:00.000000",
+ "modified": "2026-12-14 07:42:55.860430",
  "modified_by": "Administrator",
  "module": "Rx Delivery",
  "name": "Rx Delivery",

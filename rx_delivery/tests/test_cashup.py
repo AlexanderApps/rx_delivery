@@ -114,3 +114,64 @@ class TestCashup(IntegrationTestCase):
 		c.insert()
 		c.submit()
 		self.assertEqual(flt(frappe.db.get_value("Sales Invoice", si.name, "outstanding_amount")), 36)  # now the customer owes it
+
+	def pod_sale(self, amount=36):
+		s = frappe.get_single("Rx Delivery Settings")
+		si = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice", "company": self.company, "customer": self.customer, "is_pos": 1, "pos_profile": self.profile.name,
+				"posting_date": nowdate(), "update_stock": 0,
+				"items": [{"item_code": self.item, "qty": 1, "rate": amount}],
+			}
+		)  # fmt: skip
+		si.set_missing_values()
+		si.payments = [p for p in si.payments if p.mode_of_payment == s.pay_on_delivery]
+		for p in si.payments:
+			p.amount = amount
+		si.insert()
+		si.submit()
+		return si
+
+	def test_pay_on_delivery_reconciliation(self):
+		from rx_delivery import accounts
+		from rx_delivery.rx_delivery.report.pay_on_delivery_reconciliation import pay_on_delivery_reconciliation as rec
+
+		def run():
+			_cols, data, _msg, _chart, summary = rec.execute({"company": self.company, "to_date": nowdate()})
+			return {r.get("sale") or r.get("voucher_no"): r for r in data}, {s["label"]: s["value"] for s in summary}
+
+		_rows, before = run()
+		si = self.pod_sale()
+		rider = self.courier("_RxT Rider 3", kind="External rider")
+		name = delivery.create_from("Sales Invoice", si.name)
+		frappe.db.set_value("Rx Delivery", name, {"status": "Out for delivery", "courier": rider.name})
+		rows, summary = run()
+		self.assertEqual((rows[si.name].open, rows[si.name].indicator), (36, "blue"))  # on the road
+		self.assertEqual(summary["Open on sales"], before["Open on sales"] + 36)
+		self.assertEqual(summary["Unexplained difference"], before["Unexplained difference"])  # the sale explains it
+
+		frappe.db.set_value("Rx Delivery", name, {"status": "Delivered", "collected_method": "Cash", "collected_amount": 36, "delivered_at": now_datetime()})
+		rows, _summary = run()
+		self.assertEqual(rows[si.name].indicator, "orange")  # delivered: cash up the rider
+		c = self.cashup(rider.name)
+		c.insert()
+		c.submit()
+		rows, summary = run()
+		self.assertNotIn(si.name, rows)  # settled
+		self.assertEqual(summary["Open on sales"], before["Open on sales"])
+		self.assertEqual(summary["Unexplained difference"], before["Unexplained difference"])
+
+		# posted to the clearing account by hand: shown as another posting
+		je = frappe.get_doc(
+			{
+				"doctype": "Journal Entry", "company": self.company, "posting_date": nowdate(),
+				"accounts": [
+					{"account": accounts.clearing(self.company), "debit_in_account_currency": 5},
+					{"account": self.cash, "credit_in_account_currency": 5},
+				],
+			}
+		).insert()  # fmt: skip
+		je.submit()
+		rows, summary = run()
+		self.assertEqual((rows[je.name].open, rows[je.name].indicator), (5, "red"))
+		self.assertEqual(summary["Other postings"], before["Other postings"] + 5)
