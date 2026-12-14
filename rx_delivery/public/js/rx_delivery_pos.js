@@ -15,15 +15,26 @@
 	const cartStore = () => document.querySelector("#app")?.__vue_app__?.config.globalProperties.$pinia?._s.get("posCart");
 	const M = "rx_delivery.pos.";
 
-	async function call(method, args) {
-		const r = await fetch(`/api/method/${M}${method}`, {
+	async function api(method, args) {
+		const r = await fetch(`/api/method/${method}`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.csrf_token || "" },
 			body: JSON.stringify(args || {}),
 		});
-		if (!r.ok) throw new Error(String(r.status));
-		return (await r.json()).message;
+		const j = await r.json().catch(() => ({}));
+		if (!r.ok) {
+			// the server's own message (e.g. "Give these deliveries an address first")
+			let msg = "";
+			try {
+				msg = JSON.parse(JSON.parse(j._server_messages || "[]").slice(-1)[0] || "{}").message || "";
+			} catch (e) {
+				/* none */
+			}
+			throw new Error(String(msg || j.exception || r.status).replace(/<[^>]+>/g, ""));
+		}
+		return j.message;
 	}
+	const call = (method, args) => api(M + method, args);
 	const store = {
 		get(k) {
 			try {
@@ -400,7 +411,7 @@
 		const d = new Date();
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 	};
-	function rowHtml(r) {
+	function rowHtml(r, pick) {
 		const [kind, label] = STATUS[r.status] || ["", r.status];
 		const collect = r.payment === "Collect on delivery" && +r.amount_to_collect;
 		let when = "";
@@ -416,17 +427,104 @@
 					: `${esc(t(r.collected_method))} ${money(r.collected_amount)}`
 				: `<b>${esc(t("Collect {0}", [money(r.amount_to_collect)]))}</b>`
 			: esc(r.payment === "On account" ? t("On account") : t("Paid"));
-		return `<li class="rx-dll-row"><span class="rx-dll-pill ${kind}">${esc(t(label))}</span>
+		const waiting = (STATUS[r.status] || [])[0] === "waiting";
+		const box = pick
+			? waiting
+				? `<input type="checkbox" class="rx-dll-pick" data-pick="${esc(r.name)}" ${r.blocked ? `disabled title="${esc(r.blocked)}"` : ""} ${pick.has(r.name) ? "checked" : ""} aria-label="${esc(t("Send out {0}", [r.name]))}">`
+				: '<span class="rx-dll-pick"></span>'
+			: "";
+		return `<li class="rx-dll-row${pick ? " picks" : ""}"><span class="rx-dll-st">${box}<span class="rx-dll-pill ${kind}">${esc(t(label))}</span></span>
 			<div class="rx-dll-who"><b>${esc(r.customer_name || "")}</b><small>${esc([r.name, r.source, r.zone].filter(Boolean).join(" · "))}</small></div>
-			<div class="rx-dll-when">${esc(when)}</div><div class="rx-dll-amt">${amount}</div></li>`;
+			<div class="rx-dll-when">${esc(when)}${waiting && r.blocked ? `<small class="warn">${esc(r.blocked)}</small>` : ""}</div><div class="rx-dll-amt">${amount}</div></li>`;
+	}
+	// WhatsApp from a click that first asks the server: the window opens at once (popup blockers
+	// allow only that), then goes to WhatsApp, or closes and the text is copied without a number
+	async function whatsapp(fetchMessage) {
+		const w = window.open("about:blank", "_blank");
+		try {
+			const m = await fetchMessage();
+			if (m.phone && w) {
+				w.opener = null;
+				w.location.href = `https://wa.me/${m.phone}?text=${encodeURIComponent(m.text)}`;
+			} else {
+				w?.close();
+				await navigator.clipboard?.writeText(m.text);
+				toast(t("No WhatsApp number for the courier: the message is copied."), true);
+			}
+		} catch (e) {
+			w?.close();
+			toast(e.message || t("Couldn't do that."), true);
+		}
 	}
 	async function listPane(pane) {
-		let day = today(), filter = "all", data = null;
+		let day = today(), filter = "all", data = null, result = null;
+		const pick = new Set();
 		pane.innerHTML = `<div class="rx-dll-bar"><nav class="rx-dll-chips"></nav>
 			<div class="rx-dll-tools"><input type="date" class="rx-dll-day" value="${day}" max="${day}" aria-label="${esc(t("Day"))}">
 			<button type="button" class="rx-dl-btn" data-act="refresh">${esc(t("Refresh"))}</button></div></div>
-			<div class="rx-dll-list"></div>`;
+			<div class="rx-dll-list"></div><div class="rx-dll-act" hidden></div>`;
 		const $ = (q) => pane.querySelector(q);
+		const pickable = () => (data?.rows || []).filter((r) => (STATUS[r.status] || [])[0] === "waiting" && !r.blocked);
+		const lastCourier = () => store.get("rx_delivery_last_courier");
+
+		// the bar at the bottom: pick waiting deliveries, a courier, Send out; then what to send them
+		const bar = () => {
+			const el = $(".rx-dll-act");
+			const d = data?.dispatch;
+			if (result) {
+				el.hidden = false;
+				el.innerHTML = `<span class="rx-dll-done">✓ ${esc(t("{0} out with {1} ({2} stop(s))", [result.trip, result.courier, result.stops]))}
+					${result.login && result.records === "Driver page" ? `<small>${esc(t("It's on their driver page."))}</small>` : ""}</span>
+					<div class="rx-dll-btns"><button type="button" class="rx-dl-btn primary" data-act="link">${esc(t("WhatsApp run link"))}</button>
+					<button type="button" class="rx-dl-btn" data-act="note">${esc(t("WhatsApp run note"))}</button>
+					<a class="rx-dl-btn" href="/desk/delivery-trip/${encodeURIComponent(result.trip)}" target="_blank" rel="noopener">${esc(t("Open trip"))}</a>
+					<button type="button" class="rx-dl-x" data-act="done" aria-label="${esc(t("Close"))}">×</button></div>`;
+				$('[data-act="link"]').onclick = () => whatsapp(() => api("rx_delivery.run_link.make", { trip: result.trip }));
+				$('[data-act="note"]').onclick = () => whatsapp(() => api("rx_delivery.driver.handover", { trip: result.trip }));
+				$('[data-act="done"]').onclick = () => {
+					result = null;
+					bar();
+				};
+				return;
+			}
+			const n = pickable().length;
+			if (!d || !n) return (el.hidden = true);
+			el.hidden = false;
+			if (!pick.size) {
+				el.innerHTML = `<span>${esc(t("Tick the waiting deliveries to send out together."))}</span>
+					<button type="button" class="rx-dl-btn" data-act="all">${esc(t("Select all waiting ({0})", [n]))}</button>`;
+				$('[data-act="all"]').onclick = () => {
+					for (const r of pickable()) pick.add(r.name);
+					draw();
+				};
+				return;
+			}
+			const opts_ = d.couriers.map((c) => `<option value="${esc(c.name)}" ${c.name === lastCourier() ? "selected" : ""}>${esc(c.courier_name)}</option>`).join("");
+			el.innerHTML = `<span><b>${esc(t("{0} selected", [pick.size]))}</b> <button type="button" class="rx-dll-link" data-act="clear">${esc(t("Clear"))}</button></span>
+				<div class="rx-dll-btns"><select class="rx-dll-courier" aria-label="${esc(t("Courier"))}"><option value="">${esc(t("Courier…"))}</option>${opts_}</select>
+				<button type="button" class="rx-dl-btn primary" data-act="send">${esc(t("Send out"))}</button></div>`;
+			$('[data-act="clear"]').onclick = () => {
+				pick.clear();
+				draw();
+			};
+			$('[data-act="send"]').onclick = async (e) => {
+				const courier = $(".rx-dll-courier").value;
+				if (!courier) return $(".rx-dll-courier").focus(), toast(t("Pick the courier."), true);
+				// in the order they were sold, oldest first
+				const names = data.rows.filter((r) => pick.has(r.name)).reverse().map((r) => r.name);
+				e.target.disabled = true;
+				e.target.textContent = t("Sending…");
+				try {
+					result = await call("send_out", { deliveries: names, courier });
+					store.set("rx_delivery_last_courier", courier);
+					pick.clear();
+					await load();
+				} catch (err) {
+					toast(err.message, true);
+					bar();
+				}
+			};
+		};
 		const draw = () => {
 			if (!data) return;
 			$(".rx-dll-chips").innerHTML = FILTERS.map(([k, l]) => `<button type="button" data-f="${k}" class="${k === filter ? "on" : ""}">${esc(t(l))} <span>${data.counts[k]}</span></button>`).join("");
@@ -436,19 +534,29 @@
 					draw();
 				};
 			const rows = data.rows.filter((r) => filter === "all" || (STATUS[r.status] || [])[0] === filter);
+			const picks = data.dispatch && pickable().length ? pick : null;
 			$(".rx-dll-list").innerHTML = rows.length
-				? `<ul>${rows.map(rowHtml).join("")}</ul>`
+				? `<ul>${rows.map((r) => rowHtml(r, picks)).join("")}</ul>`
 				: `<p class="rx-dll-empty">${esc(data.rows.length ? t("None here.") : t("No deliveries from this till on this day."))}</p>`;
+			for (const c of pane.querySelectorAll("[data-pick]"))
+				c.onchange = () => {
+					c.checked ? pick.add(c.dataset.pick) : pick.delete(c.dataset.pick);
+					bar();
+				};
+			bar();
 		};
 		const load = async () => {
 			if (!pane.isConnected) return;
 			if (!navigator.onLine) {
 				$(".rx-dll-list").innerHTML = `<p class="rx-dll-empty">${esc(t("Offline: deliveries show when the till is back online."))}</p>`;
+				$(".rx-dll-act").hidden = true;
 				return;
 			}
 			$(".rx-dll-list").classList.add("busy");
 			try {
 				data = await call("till_deliveries", { pos_profile: till, date: day });
+				const ok = new Set(pickable().map((r) => r.name));
+				for (const n of [...pick]) if (!ok.has(n)) pick.delete(n); // gone out meanwhile
 				if (day === today()) {
 					openCount = data.counts.waiting + data.counts.out;
 					countAt = Date.now();
@@ -466,9 +574,11 @@
 		$('[data-act="refresh"]').onclick = load;
 		$(".rx-dll-day").onchange = (e) => {
 			day = e.target.value || today();
+			pick.clear();
+			result = null;
 			load();
 		};
-		listTimer = setInterval(() => day === today() && load(), 60000); // live while open
+		listTimer = setInterval(() => day === today() && !pick.size && load(), 60000); // live while open (not while picking)
 		await load();
 	}
 
@@ -561,14 +671,30 @@
 .rx-dll-pill.out { background: #eff6ff; color: #1d4ed8; }
 .rx-dll-pill.delivered { background: #f0fdf4; color: #15803d; }
 .rx-dll-pill.not_done { background: #fef2f2; color: #b91c1c; }
+.rx-dll-row.picks { grid-template-columns: 8.75rem minmax(0, 1.7fr) minmax(0, 1.2fr) 6.5rem; }
+.rx-dll-st { display: flex; align-items: center; gap: .6rem; }
+.rx-dll-pick { flex: none; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: #2563eb; cursor: pointer; }
+.rx-dll-pick:disabled { cursor: not-allowed; opacity: .4; }
+.rx-dll-when small.warn { display: block; color: #b45309; font-size: .75rem; }
+.rx-dll-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .7rem 1.25rem; border-top: 1px solid #e5e7eb; background: #f9fafb; font-size: .88rem; color: #374151; }
+.rx-dll-act[hidden] { display: none; }
+.rx-dll-btns { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.rx-dll-btns a.rx-dl-btn { text-decoration: none; }
+.rx-dll-courier { min-width: 12rem; padding: .5rem .6rem; border: 1px solid #d1d5db; border-radius: .6rem; background: #fff; color: #111827; font-size: .88rem; }
+.rx-dll-link { border: 0; background: none; padding: 0 0 0 .35rem; color: #2563eb; font-weight: 600; cursor: pointer; }
+.rx-dll-done { color: #15803d; font-weight: 600; }
+.rx-dll-done small { display: block; color: #6b7280; font-weight: 400; }
 .rx-dll-empty { margin: 2.5rem 0; text-align: center; color: #6b7280; font-size: .9rem; }
 @media (max-width: 640px) {
-	.rx-dll-row { grid-template-columns: minmax(0, 1fr) auto; }
-	.rx-dll-pill { grid-column: 1 / -1; }
+	.rx-dll-row, .rx-dll-row.picks { grid-template-columns: minmax(0, 1fr) auto; }
+	.rx-dll-st { grid-column: 1 / -1; }
 	.rx-dll-when { grid-column: 1 / -1; font-size: .8rem; color: #6b7280; }
 	.rx-dll-amt { grid-row: 2; grid-column: 2; }
 }
 html.rx-dark .rx-dll-n { box-shadow: 0 0 0 2px #18181b; }
+html.rx-dark .rx-dll-act { background: #1f1f23; border-color: #27272a; color: #d4d4d8; }
+html.rx-dark .rx-dll-courier { background: #27272a; border-color: #3f3f46; color: #f4f4f5; }
+html.rx-dark .rx-dll-done { color: #4ade80; }
 html.rx-dark .rx-dll-day, html.rx-dark .rx-dll-chips button { background: #27272a; border-color: #3f3f46; color: #f4f4f5; }
 html.rx-dark .rx-dll-chips button.on { background: #2563eb; border-color: #2563eb; }
 html.rx-dark .rx-dll-bar, html.rx-dark .rx-dlx-head, html.rx-dark .rx-dll-row { border-color: #27272a; }

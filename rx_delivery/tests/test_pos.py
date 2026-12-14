@@ -104,3 +104,23 @@ class TestTill(IntegrationTestCase):
 		self.assertEqual(after["counts"]["out"], before["counts"]["out"] + 1)
 		self.assertEqual(after["counts"]["waiting"], before["counts"]["waiting"] - 1)
 		self.assertNotIn(name, [r.name for r in pos.till_deliveries(profile, add_days(nowdate(), -1))["rows"]])  # another day
+
+	def test_send_out_from_the_till(self):
+		profile = frappe.db.get_value("POS Profile", {"disabled": 0, "company": self.company}, "name")
+		if not profile:
+			self.skipTest("no POS Profile")
+		si = frappe.get_doc(
+			{"doctype": "Sales Invoice", "company": self.company, "customer": self.customer, "pos_profile": profile, "posting_date": nowdate(),
+			 "due_date": nowdate(), "update_stock": 0, "items": [{"item_code": self.item, "qty": 1, "rate": 15}]}
+		).insert()  # fmt: skip
+		si.submit()
+		name = pos.make(si, {"phone": "0244556677", "address_text": "House 3, Here"})
+		r = pos.till_deliveries(profile)
+		self.assertIsNone(next(x for x in r["rows"] if x.name == name).blocked)
+		self.assertTrue(r["dispatch"])  # Administrator may make trips
+		courier = frappe.get_doc({"doctype": "Rx Courier", "courier_name": "_RxT Till Rider", "kind": "External rider", "phone": "0201112222"}).insert()
+		out = pos.send_out([name], courier.name)
+		self.assertEqual(frappe.db.get_value("Delivery Trip", out["trip"], "docstatus"), 1)
+		self.assertEqual(frappe.db.get_value("Rx Delivery", name, ["status", "trip"]), ("Out for delivery", out["trip"]))
+		with self.assertRaises(frappe.ValidationError):
+			pos.send_out([name], courier.name)  # already out

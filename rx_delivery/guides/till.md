@@ -40,6 +40,18 @@ road. The list shows this till's deliveries for a day, today by default, newest 
 - the delivery and sale numbers, the zone, and what's to collect (or Paid / On account);
 - pick another **day** to look back. It refreshes every minute while open (online only).
 
+### Sending deliveries out from the till
+
+Staff who may make and submit Delivery Trips can send deliveries out from the list, without
+the dispatch board:
+
+1. Tick the **waiting** deliveries (or **Select all waiting**). One that can't go yet says why:
+   *No address*, *Pharmacist check needed* (controlled drugs), *On trip …*.
+2. Pick the **courier** (the last one is remembered) and press **Send out**: a Delivery Trip
+   is made and submitted, in the order they were sold; the deliveries are on the road.
+3. Then tell the courier: **WhatsApp run link** (their stops on their phone, no account) or
+   **WhatsApp run note** (the stops as a message). **Open trip** opens it in the desk.
+
 ## Zones and the fee
 
 Each **zone** has a **Suggested Fee**: picking the zone fills it in. For a far address, type

@@ -85,7 +85,8 @@ def till_deliveries(pos_profile: str, date: str | None = None) -> dict:
 	rows = frappe.db.sql(
 		"""select d.name, d.status, d.customer_name, d.phone, d.courier, d.payment, d.amount_to_collect,
 			d.collected_amount, d.collected_method, d.currency, d.zone, d.fee, d.creation, d.out_at,
-			d.delivered_at, d.failed_at, d.failure_reason, d.received_by, d.source
+			d.delivered_at, d.failed_at, d.failure_reason, d.received_by, d.source, d.trip, d.address,
+			d.controlled, d.checked_by
 		from `tabRx Delivery` d join `tabSales Invoice` si on si.name = d.source
 		where d.source_type = 'Sales Invoice' and si.pos_profile = %s and si.posting_date = %s and d.status != 'Cancelled'
 		order by d.creation desc""",
@@ -103,7 +104,38 @@ def till_deliveries(pos_profile: str, date: str | None = None) -> dict:
 		"delivered": sum(r.status == "Delivered" for r in rows),
 		"not_done": sum(r.status in NOT_DONE for r in rows),
 	}
-	return {"date": str(day), "rows": rows, "counts": counts}
+	for r in rows:
+		# what stops a waiting delivery going out from the till (the dispatch board says the same)
+		r.blocked = (
+			(_("On trip {0}").format(r.trip) if r.trip else None)
+			or (_("No address") if not r.address else None)
+			or (_("Pharmacist check needed") if r.controlled and not r.checked_by else None)
+		)
+		for k in ("address", "checked_by"):
+			r.pop(k)
+	return {"date": str(day), "rows": rows, "counts": counts, "dispatch": _dispatch()}
+
+
+def _dispatch() -> dict | None:
+	"""Sending deliveries out from the till: for whoever may make and submit Delivery Trips."""
+	if not (frappe.has_permission("Delivery Trip", "create") and frappe.has_permission("Delivery Trip", "submit")):
+		return None
+	return {"couriers": frappe.get_all("Rx Courier", {"disabled": 0}, ["name", "courier_name", "kind", "records", "user"], order_by="courier_name")}
+
+
+@frappe.whitelist(methods=["POST"])
+def send_out(deliveries, courier: str) -> dict:
+	"""From the till: a Delivery Trip for the courier with these deliveries, submitted (they're
+	out for delivery). The same checks as the dispatch board (address, pharmacist check for
+	controlled drugs, not on another trip)."""
+	from rx_delivery.trips import make_trip
+
+	names = frappe.parse_json(deliveries) if isinstance(deliveries, str) else deliveries
+	frappe.has_permission("Delivery Trip", "submit", throw=True)
+	trip = frappe.get_doc("Delivery Trip", make_trip(names, courier))
+	trip.submit()
+	c = frappe.db.get_value("Rx Courier", courier, ["courier_name", "records", "user"], as_dict=True)
+	return {"trip": trip.name, "courier": c.courier_name, "records": c.records, "login": bool(c.user), "stops": len(names)}
 
 
 @frappe.whitelist()
