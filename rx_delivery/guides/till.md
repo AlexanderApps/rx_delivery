@@ -30,9 +30,10 @@ order: 39
 
 ## Following the till's deliveries
 
-The **Deliveries** button (under Deliver; its orange number is today's deliveries still
-waiting or on the road) lists this till's deliveries for a day, today by default, newest
-first:
+The **Deliver** button has two tabs: **Deliver this sale** (the form above; it opens there
+while there's a sale on the till) and **Deliveries from this till** (it opens there when the
+till is empty). The button's orange number is today's deliveries still waiting or on the
+road. The list shows this till's deliveries for a day, today by default, newest first:
 
 - **Waiting** (not out yet), **On the road** (since when, with which courier), **Delivered**
   (when, to whom, how they paid) or **Not delivered** (why), with **All** and a count for each;

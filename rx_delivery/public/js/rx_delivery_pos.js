@@ -4,9 +4,9 @@
 // with the sale (Sales Invoice.rx_delivery_info), online or saved offline and synced later, and
 // its Rx Delivery is made when the sale is submitted. If the customer pays the courier, the
 // cashier takes payment as Pay on Delivery.
-// A Deliveries button beside it lists this till's deliveries for a day (today by default): who,
-// where they are (waiting, on the road with whom, delivered, not delivered) and what's to collect;
-// its badge counts today's still to go out or on the road.
+// The same button's second tab, Deliveries from this till, lists the till's deliveries for a day
+// (today by default): waiting, on the road with whom, delivered, not delivered, and what's to
+// collect. The button's badge counts today's still to go out or on the road.
 (() => {
 	if (window.__rx_delivery_pos) return;
 	window.__rx_delivery_pos = true;
@@ -182,17 +182,16 @@
 			true
 		);
 
-	// ---- on screen ------------------------------------------------------------------------------
+	// ---- on screen: one button, one panel with two tabs (Deliver this sale, Deliveries) ----------
 	const ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`;
-	const LIST_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>`;
-	let side, head, listSide, listHead;
-	function button(cls, open = openForm) {
+	let side, head;
+	function button(cls) {
 		const b = document.createElement("button");
 		b.type = "button";
 		b.className = cls;
 		b.addEventListener("click", (e) => {
 			e.stopPropagation();
-			open();
+			openPanel();
 		});
 		return b;
 	}
@@ -203,52 +202,184 @@
 			const bar = inv.parentElement;
 			(bar.querySelector(".rx-pls") || bar.querySelector(".rxp-side") || inv).after(side);
 		}
-		if (side?.isConnected && !listSide?.isConnected) {
-			listSide = listSide || button("rx-dls rx-dll", openList);
-			side.after(listSide);
-		}
 		const theme = document.querySelector(".rx-theme");
 		if (theme && !head?.isConnected) {
 			head = head || button("rx-theme-btn rx-dlh");
 			theme.parentNode.insertBefore(head, theme);
 		}
-		if (head?.isConnected && !listHead?.isConnected) {
-			listHead = listHead || button("rx-theme-btn rx-dlh rx-dll", openList);
-			head.after(listHead);
-		}
 	}
+	const badge = (n) => (n ? `<span class="rx-dll-n">${n > 99 ? "99+" : n}</span>` : "");
 	function render() {
 		if (!opts?.enabled) {
-			for (const b of [side, head, listSide, listHead]) b?.remove();
+			side?.remove();
+			head?.remove();
 			return;
 		}
 		place();
 		const on = !!pending;
-		const tip = on ? t("Delivery: {0}", [[pending.zone, pending.fee ? money(pending.fee) : ""].filter(Boolean).join(" · ") || t("details set")]) : t("Deliver this sale");
+		const n = openCount;
+		const tip = [
+			on ? t("This sale: {0}", [[pending.zone, pending.fee ? money(pending.fee) : ""].filter(Boolean).join(" · ") || t("delivery set")]) : t("Deliver this sale"),
+			n ? t("{0} to go out or on the road", [n]) : "",
+		]
+			.filter(Boolean)
+			.join(" · ");
 		if (side) {
 			side.classList.toggle("on", on);
 			side.title = tip;
-			side.innerHTML = `${ICON}${on ? '<span class="rx-dls-dot"></span>' : ""}<span class="rx-dls-tip">${esc(tip)}</span>`;
+			side.innerHTML = `${ICON}${on ? '<span class="rx-dls-dot"></span>' : ""}${badge(n)}<span class="rx-dls-tip">${esc(tip)}</span>`;
 		}
 		if (head) {
 			head.classList.toggle("on", on);
 			head.title = tip;
-			head.innerHTML = ICON;
-		}
-		const n = openCount;
-		const ltip = n ? t("Deliveries: {0} to go out or on the road", [n]) : t("Deliveries from this till");
-		if (listSide) {
-			listSide.title = ltip;
-			listSide.innerHTML = `${LIST_ICON}${n ? `<span class="rx-dll-n">${n > 99 ? "99+" : n}</span>` : ""}<span class="rx-dls-tip">${esc(ltip)}</span>`;
-		}
-		if (listHead) {
-			listHead.title = ltip;
-			listHead.innerHTML = `${LIST_ICON}${n ? `<span class="rx-dll-n">${n > 99 ? "99+" : n}</span>` : ""}`;
+			head.innerHTML = `${ICON}${badge(n)}`;
 		}
 	}
 
-	// ---- the Deliveries panel -------------------------------------------------------------------
-	let openCount = 0, countAt = 0, listModal = null, listTimer = null;
+	// ---- the panel -----------------------------------------------------------------------------
+	let openCount = 0, countAt = 0, modal = null, listTimer = null;
+	async function refreshCount(force) {
+		if (!till || !opts?.enabled || !navigator.onLine) return;
+		if (!force && Date.now() - countAt < 120000) return;
+		countAt = Date.now();
+		try {
+			const r = await call("till_deliveries", { pos_profile: till });
+			openCount = r.counts.waiting + r.counts.out;
+			render();
+		} catch (e) {
+			/* the badge waits for the next try */
+		}
+	}
+	const saleItems = (cart) => (cart?.invoiceItems || []).some((i) => i.item_code !== feeCode());
+
+	// tab: "form" or "list"; by default the form while there's a sale on the till, else the list
+	async function openPanel(tab) {
+		const cart = cartStore();
+		if (!cart || !opts?.enabled) return;
+		tab = tab || (pending || saleItems(cart) ? "form" : "list");
+		closePanel();
+		modal = document.createElement("div");
+		modal.className = "rx-dl-modal";
+		modal.innerHTML = `<div class="rx-dl-card rx-dlx" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(t("Deliveries"))}">
+			<header class="rx-dlx-head"><nav class="rx-dlx-tabs" role="tablist">
+				<button type="button" role="tab" data-tab="form">${ICON}<span>${esc(t("Deliver this sale"))}</span>${pending ? '<i class="rx-dlx-dot"></i>' : ""}</button>
+				<button type="button" role="tab" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg><span>${esc(t("Deliveries from this till"))}</span><b class="rx-dlx-n">${openCount || ""}</b></button>
+			</nav><button type="button" class="rx-dl-x" aria-label="${esc(t("Close"))}">×</button></header>
+			<div class="rx-dlx-pane" data-pane="form"></div>
+			<div class="rx-dlx-pane" data-pane="list" hidden></div></div>`;
+		document.body.appendChild(modal);
+		modal.querySelector(".rx-dl-x").onclick = closePanel;
+		modal.addEventListener("mousedown", (e) => e.target === modal && closePanel());
+		modal.addEventListener("keydown", (e) => {
+			e.stopPropagation(); // POS Next's shortcuts stay out of the panel
+			if (e.key === "Escape") closePanel();
+		});
+		const built = {};
+		const show = async (which) => {
+			for (const b of modal.querySelectorAll("[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === which));
+			for (const p of modal.querySelectorAll("[data-pane]")) p.hidden = p.dataset.pane !== which;
+			if (!built[which]) {
+				built[which] = true;
+				const pane = modal.querySelector(`[data-pane="${which}"]`);
+				await (which === "form" ? formPane(pane, cart) : listPane(pane));
+			}
+		};
+		for (const b of modal.querySelectorAll("[data-tab]")) b.onclick = () => show(b.dataset.tab);
+		modal.querySelector(".rx-dlx").focus(); // Escape closes it from the start (the form then focuses the phone)
+		await show(tab);
+	}
+	function closePanel() {
+		clearInterval(listTimer);
+		listTimer = null;
+		modal?.remove();
+		modal = null;
+	}
+
+	// ---- tab: Deliver this sale -----------------------------------------------------------------
+	async function formPane(pane, cart) {
+		if (!opts.fee_item) toast(t("No Delivery Fee item yet: Rx Delivery Settings → Set Up for the Till."), true);
+		const customer = customerName(cart.customer);
+		let base = pending ? { ...pending } : {};
+		if (!pending && customer && navigator.onLine) {
+			pane.innerHTML = `<p class="rx-dll-empty">${esc(t("Loading…"))}</p>`;
+			try {
+				const last = await call("last_for", { customer });
+				base = { phone: last.phone, whatsapp: last.whatsapp, gps_code: last.gps_code, landmark: last.landmark, zone: last.zone, address: last.address, address_text: last.address_text };
+				const z = opts.zones.find((z) => z.name === base.zone);
+				if (z) base.fee = z.fee;
+			} catch (e) {
+				/* a blank form */
+			}
+		}
+		const zoneOpts = opts.zones.map((z) => `<option value="${esc(z.name)}" ${z.name === base.zone ? "selected" : ""}>${esc(z.name)}${z.fee ? ` · ${money(z.fee)}` : ""}</option>`).join("");
+		pane.innerHTML = `<p class="rx-dlx-sub">${esc(customerLabel(cart.customer) || t("No customer chosen"))}${saleItems(cart) ? "" : ` · <b>${esc(t("The cart is empty: add the items first."))}</b>`}</p>
+			<div class="rx-dl-body">
+				<label class="rx-dl-f"><span>${esc(t("Phone"))} *</span><input name="phone" type="tel" value="${esc(base.phone || "")}" placeholder="024…"></label>
+				<label class="rx-dl-f"><span>${esc(t("WhatsApp"))}</span><input name="whatsapp" type="tel" value="${esc(base.whatsapp && base.whatsapp !== base.phone ? base.whatsapp : "")}" placeholder="${esc(t("Same as phone"))}"></label>
+				<label class="rx-dl-f"><span>${esc(t("Zone"))}</span><select name="zone"><option value="">—</option>${zoneOpts}</select></label>
+				<label class="rx-dl-f wide"><span>${esc(t("Address or directions"))} *</span><textarea name="address_text" rows="2" placeholder="${esc(t("House, street, area"))}">${esc(base.address_text || "")}</textarea></label>
+				<label class="rx-dl-f"><span>${esc(t("Landmark"))}</span><input name="landmark" value="${esc(base.landmark || "")}" placeholder="${esc(t("e.g. blue gate after the Total station"))}"></label>
+				<label class="rx-dl-f"><span>${esc(t("GhanaPost GPS"))}</span><input name="gps_code" value="${esc(base.gps_code || "")}" placeholder="GA-183-8164"></label>
+				<div class="rx-dl-f"><span>${esc(t("Fee"))}</span>
+					<div class="rx-dl-fee"><input name="fee" type="number" min="0" step="0.5" value="${esc(base.fee ?? "")}">
+					<span class="rx-dl-km" hidden><input name="km" type="number" min="0" step="0.5" placeholder="km"><small></small></span></div></div>
+				<label class="rx-dl-f wide"><span>${esc(t("Notes for the courier"))}</span><input name="notes" value="${esc(base.notes || "")}"></label>
+				${opts.pay_on_delivery ? `<p class="rx-dl-hint wide">${esc(t("If the customer pays the courier, take payment as {0}.", [opts.pay_on_delivery]))}</p>` : ""}
+			</div>
+			<footer>${pending ? `<button type="button" class="rx-dl-btn ghost" data-act="remove">${esc(t("Not a delivery"))}</button>` : "<span></span>"}
+				<div><button type="button" class="rx-dl-btn" data-act="cancel">${esc(t("Cancel"))}</button>
+				<button type="button" class="rx-dl-btn primary" data-act="save">${esc(t(pending ? "Update" : "Deliver"))}</button></div></footer>`;
+		const $ = (n) => pane.querySelector(`[name="${n}"]`);
+		const zoneOf = () => opts.zones.find((z) => z.name === $("zone").value);
+		const km = pane.querySelector(".rx-dl-km");
+		const showKm = () => {
+			const z = zoneOf();
+			km.hidden = !(z && z.fee_per_km);
+			km.querySelector("small").textContent = z?.fee_per_km ? t("km × {0}", [money(z.fee_per_km)]) : "";
+		};
+		$("zone").onchange = () => {
+			const z = zoneOf();
+			if (z) $("fee").value = z.fee || 0;
+			$("km").value = "";
+			showKm();
+		};
+		$("km").oninput = () => {
+			const z = zoneOf();
+			if (z?.fee_per_km && +$("km").value > 0) $("fee").value = money(+$("km").value * z.fee_per_km);
+		};
+		showKm();
+		pane.querySelector('[data-act="cancel"]').onclick = closePanel;
+		pane.querySelector('[data-act="remove"]')?.addEventListener("click", () => {
+			save(null);
+			applyFee(cartStore());
+			closePanel();
+			toast(t("Not a delivery."));
+		});
+		pane.querySelector('[data-act="save"]').onclick = () => {
+			const v = (n) => $(n).value.trim();
+			if (!v("phone")) return $("phone").focus(), toast(t("A phone number for the courier."), true);
+			if (!v("address_text") && !base.address) return $("address_text").focus(), toast(t("Where to? An address or directions."), true);
+			const p = {
+				phone: v("phone"),
+				whatsapp: v("whatsapp") || v("phone"),
+				address_text: v("address_text"),
+				address: v("address_text") === (base.address_text || "") ? base.address || null : null,
+				landmark: v("landmark"),
+				gps_code: v("gps_code").toUpperCase(),
+				zone: v("zone") || null,
+				fee: Math.max(0, +v("fee") || 0),
+				notes: v("notes"),
+				customer: customerName(cartStore()?.customer),
+			};
+			save(p);
+			applyFee(cartStore());
+			closePanel();
+			toast(p.fee ? t("Delivery added: fee {0}.", [money(p.fee)]) : t("Delivery added."));
+		};
+		setTimeout(() => $("phone")?.focus(), 30);
+	}
+
+	// ---- tab: Deliveries from this till ---------------------------------------------------------
 	const STATUS = {
 		Pending: ["waiting", "Waiting"],
 		Packed: ["waiting", "Packed"],
@@ -269,18 +400,6 @@
 		const d = new Date();
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 	};
-	async function refreshCount(force) {
-		if (!till || !opts?.enabled || !navigator.onLine) return;
-		if (!force && Date.now() - countAt < 120000) return;
-		countAt = Date.now();
-		try {
-			const r = await call("till_deliveries", { pos_profile: till });
-			openCount = r.counts.waiting + r.counts.out;
-			render();
-		} catch (e) {
-			/* the badge waits for the next try */
-		}
-	}
 	function rowHtml(r) {
 		const [kind, label] = STATUS[r.status] || ["", r.status];
 		const collect = r.payment === "Collect on delivery" && +r.amount_to_collect;
@@ -290,7 +409,7 @@
 		else if (r.status === "Failed") when = t("Not delivered {0}: {1}", [hhmm(r.failed_at), t(r.failure_reason || "")]);
 		else if (r.status === "Returned") when = t("Came back to the pharmacy");
 		else when = [t("Sold {0}", [hhmm(r.creation)]), r.courier_name && t("for {0}", [r.courier_name])].filter(Boolean).join(" · ");
-		const money_ = collect
+		const amount = collect
 			? r.status === "Delivered" && r.collected_method
 				? r.collected_method === "Not collected"
 					? `<b class="bad">${esc(t("Not paid"))}</b>`
@@ -299,26 +418,19 @@
 			: esc(r.payment === "On account" ? t("On account") : t("Paid"));
 		return `<li class="rx-dll-row"><span class="rx-dll-pill ${kind}">${esc(t(label))}</span>
 			<div class="rx-dll-who"><b>${esc(r.customer_name || "")}</b><small>${esc([r.name, r.source, r.zone].filter(Boolean).join(" · "))}</small></div>
-			<div class="rx-dll-when">${esc(when)}</div><div class="rx-dll-amt">${money_}</div></li>`;
+			<div class="rx-dll-when">${esc(when)}</div><div class="rx-dll-amt">${amount}</div></li>`;
 	}
-	async function openList() {
-		if (!till || !opts?.enabled) return;
-		closeList();
+	async function listPane(pane) {
 		let day = today(), filter = "all", data = null;
-		listModal = document.createElement("div");
-		listModal.className = "rx-dl-modal";
-		listModal.innerHTML = `<div class="rx-dl-card rx-dll-card" role="dialog" aria-modal="true" aria-label="${esc(t("Deliveries from this till"))}">
-			<header><div><h3>${esc(t("Deliveries from this till"))}</h3><p>${esc(till)}</p></div>
-				<div class="rx-dll-tools"><input type="date" class="rx-dll-day" value="${day}" max="${day}">
-				<button type="button" class="rx-dl-btn" data-act="refresh">${esc(t("Refresh"))}</button>
-				<button type="button" class="rx-dl-x" aria-label="${esc(t("Close"))}">×</button></div></header>
-			<nav class="rx-dll-chips"></nav><div class="rx-dll-list"></div></div>`;
-		document.body.appendChild(listModal);
-		const $ = (q) => listModal.querySelector(q);
+		pane.innerHTML = `<div class="rx-dll-bar"><nav class="rx-dll-chips"></nav>
+			<div class="rx-dll-tools"><input type="date" class="rx-dll-day" value="${day}" max="${day}" aria-label="${esc(t("Day"))}">
+			<button type="button" class="rx-dl-btn" data-act="refresh">${esc(t("Refresh"))}</button></div></div>
+			<div class="rx-dll-list"></div>`;
+		const $ = (q) => pane.querySelector(q);
 		const draw = () => {
 			if (!data) return;
 			$(".rx-dll-chips").innerHTML = FILTERS.map(([k, l]) => `<button type="button" data-f="${k}" class="${k === filter ? "on" : ""}">${esc(t(l))} <span>${data.counts[k]}</span></button>`).join("");
-			for (const b of listModal.querySelectorAll("[data-f]"))
+			for (const b of pane.querySelectorAll("[data-f]"))
 				b.onclick = () => {
 					filter = b.dataset.f;
 					draw();
@@ -329,6 +441,7 @@
 				: `<p class="rx-dll-empty">${esc(data.rows.length ? t("None here.") : t("No deliveries from this till on this day."))}</p>`;
 		};
 		const load = async () => {
+			if (!pane.isConnected) return;
 			if (!navigator.onLine) {
 				$(".rx-dll-list").innerHTML = `<p class="rx-dll-empty">${esc(t("Offline: deliveries show when the till is back online."))}</p>`;
 				return;
@@ -340,6 +453,8 @@
 					openCount = data.counts.waiting + data.counts.out;
 					countAt = Date.now();
 					render();
+					const n = modal?.querySelector(".rx-dlx-n");
+					if (n) n.textContent = openCount || "";
 				}
 				draw();
 			} catch (e) {
@@ -348,127 +463,13 @@
 				$(".rx-dll-list")?.classList.remove("busy");
 			}
 		};
-		$(".rx-dl-x").onclick = closeList;
 		$('[data-act="refresh"]').onclick = load;
 		$(".rx-dll-day").onchange = (e) => {
 			day = e.target.value || today();
 			load();
 		};
-		listModal.addEventListener("mousedown", (e) => e.target === listModal && closeList());
-		listModal.addEventListener("keydown", (e) => {
-			e.stopPropagation(); // POS Next's shortcuts stay out of the panel
-			if (e.key === "Escape") closeList();
-		});
 		listTimer = setInterval(() => day === today() && load(), 60000); // live while open
 		await load();
-	}
-	function closeList() {
-		clearInterval(listTimer);
-		listModal?.remove();
-		listModal = null;
-	}
-
-	// ---- the form ------------------------------------------------------------------------------
-	let modal;
-	async function openForm() {
-		const cart = cartStore();
-		if (!cart || !opts?.enabled) return;
-		if (!opts.fee_item) toast(t("No Delivery Fee item yet: Rx Delivery Settings → Set Up for the Till."), true);
-		const customer = customerName(cart.customer);
-		let base = pending ? { ...pending } : {};
-		if (!pending && customer && navigator.onLine) {
-			try {
-				const last = await call("last_for", { customer });
-				base = { phone: last.phone, whatsapp: last.whatsapp, gps_code: last.gps_code, landmark: last.landmark, zone: last.zone, address: last.address, address_text: last.address_text };
-				const z = opts.zones.find((z) => z.name === base.zone);
-				if (z) base.fee = z.fee;
-			} catch (e) {
-				/* a blank form */
-			}
-		}
-		closeForm();
-		modal = document.createElement("div");
-		modal.className = "rx-dl-modal";
-		const zoneOpts = opts.zones.map((z) => `<option value="${esc(z.name)}" ${z.name === base.zone ? "selected" : ""}>${esc(z.name)}${z.fee ? ` · ${money(z.fee)}` : ""}</option>`).join("");
-		modal.innerHTML = `<div class="rx-dl-card" role="dialog" aria-modal="true" aria-label="${esc(t("Deliver this sale"))}">
-			<header><div><h3>${esc(t("Deliver this sale"))}</h3><p>${esc(customerLabel(cart.customer) || t("No customer chosen"))}</p></div>
-				<button type="button" class="rx-dl-x" aria-label="${esc(t("Close"))}">×</button></header>
-			<div class="rx-dl-body">
-				<label class="rx-dl-f"><span>${esc(t("Phone"))} *</span><input name="phone" type="tel" value="${esc(base.phone || "")}" placeholder="024…"></label>
-				<label class="rx-dl-f"><span>${esc(t("WhatsApp"))}</span><input name="whatsapp" type="tel" value="${esc(base.whatsapp && base.whatsapp !== base.phone ? base.whatsapp : "")}" placeholder="${esc(t("Same as phone"))}"></label>
-				<label class="rx-dl-f wide"><span>${esc(t("Address or directions"))} *</span><textarea name="address_text" rows="2" placeholder="${esc(t("House, street, area"))}">${esc(base.address_text || "")}</textarea></label>
-				<label class="rx-dl-f"><span>${esc(t("Landmark"))}</span><input name="landmark" value="${esc(base.landmark || "")}" placeholder="${esc(t("e.g. blue gate after the Total station"))}"></label>
-				<label class="rx-dl-f"><span>${esc(t("GhanaPost GPS"))}</span><input name="gps_code" value="${esc(base.gps_code || "")}" placeholder="GA-183-8164"></label>
-				<label class="rx-dl-f"><span>${esc(t("Zone"))}</span><select name="zone"><option value="">—</option>${zoneOpts}</select></label>
-				<div class="rx-dl-f"><span>${esc(t("Fee"))}</span>
-					<div class="rx-dl-fee"><input name="fee" type="number" min="0" step="0.5" value="${esc(base.fee ?? "")}">
-					<span class="rx-dl-km" hidden><input name="km" type="number" min="0" step="0.5" placeholder="km"><small></small></span></div></div>
-				<label class="rx-dl-f wide"><span>${esc(t("Notes for the courier"))}</span><input name="notes" value="${esc(base.notes || "")}"></label>
-				${opts.pay_on_delivery ? `<p class="rx-dl-hint wide">${esc(t("If the customer pays the courier, take payment as {0}.", [opts.pay_on_delivery]))}</p>` : ""}
-			</div>
-			<footer>${pending ? `<button type="button" class="rx-dl-btn ghost" data-act="remove">${esc(t("Not a delivery"))}</button>` : "<span></span>"}
-				<div><button type="button" class="rx-dl-btn" data-act="cancel">${esc(t("Cancel"))}</button>
-				<button type="button" class="rx-dl-btn primary" data-act="save">${esc(t(pending ? "Update" : "Deliver"))}</button></div></footer>
-		</div>`;
-		document.body.appendChild(modal);
-		const $ = (n) => modal.querySelector(`[name="${n}"]`);
-		const zoneOf = () => opts.zones.find((z) => z.name === $("zone").value);
-		const km = modal.querySelector(".rx-dl-km");
-		const showKm = () => {
-			const z = zoneOf();
-			km.hidden = !(z && z.fee_per_km);
-			km.querySelector("small").textContent = z?.fee_per_km ? t("km × {0}", [money(z.fee_per_km)]) : "";
-		};
-		$("zone").onchange = () => {
-			const z = zoneOf();
-			if (z) $("fee").value = z.fee || 0;
-			$("km").value = "";
-			showKm();
-		};
-		$("km").oninput = () => {
-			const z = zoneOf();
-			if (z?.fee_per_km && +$("km").value > 0) $("fee").value = money(+$("km").value * z.fee_per_km);
-		};
-		showKm();
-		modal.querySelector(".rx-dl-x").onclick = closeForm;
-		modal.querySelector('[data-act="cancel"]').onclick = closeForm;
-		modal.addEventListener("mousedown", (e) => e.target === modal && closeForm());
-		modal.addEventListener("keydown", (e) => {
-			e.stopPropagation(); // POS Next's shortcuts stay out of the form
-			if (e.key === "Escape") closeForm();
-		});
-		modal.querySelector('[data-act="remove"]')?.addEventListener("click", () => {
-			save(null);
-			applyFee(cartStore());
-			closeForm();
-			toast(t("Not a delivery."));
-		});
-		modal.querySelector('[data-act="save"]').onclick = () => {
-			const v = (n) => $(n).value.trim();
-			if (!v("phone")) return $("phone").focus(), toast(t("A phone number for the courier."), true);
-			if (!v("address_text") && !base.address) return $("address_text").focus(), toast(t("Where to? An address or directions."), true);
-			const p = {
-				phone: v("phone"),
-				whatsapp: v("whatsapp") || v("phone"),
-				address_text: v("address_text"),
-				address: v("address_text") === (base.address_text || "") ? base.address || null : null,
-				landmark: v("landmark"),
-				gps_code: v("gps_code").toUpperCase(),
-				zone: v("zone") || null,
-				fee: Math.max(0, +v("fee") || 0),
-				notes: v("notes"),
-				customer: customerName(cartStore()?.customer),
-			};
-			save(p);
-			applyFee(cartStore());
-			closeForm();
-			toast(p.fee ? t("Delivery added: fee {0}.", [money(p.fee)]) : t("Delivery added."));
-		};
-		setTimeout(() => $("phone").focus(), 30);
-	}
-	function closeForm() {
-		modal?.remove();
-		modal = null;
 	}
 
 	// ---- watching the cart ----------------------------------------------------------------------
@@ -517,14 +518,30 @@
 	white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 50; }
 .rx-dls:hover .rx-dls-tip { opacity: 1; }
 @media (min-width: 1024px) { .rx-dlh { display: none !important; } }
-.rx-dll { position: relative; }
+.rx-dlh { position: relative; }
 .rx-dll-n { position: absolute; top: .2rem; right: .15rem; min-width: 1.1rem; height: 1.1rem; padding: 0 .25rem; border-radius: 999px; background: #ea580c; color: #fff;
 	font-size: .65rem; font-weight: 700; line-height: 1.1rem; text-align: center; box-shadow: 0 0 0 2px #fff; }
-.rx-dll-card { width: min(860px, 100%); height: min(680px, calc(100vh - 2rem)); }
-.rx-dll-card header { flex-wrap: wrap; gap: .5rem; }
-.rx-dll-tools { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+.rx-dlx:focus { outline: 0; }
+.rx-dl-card.rx-dlx { width: min(980px, 100%); height: min(700px, calc(100vh - 2rem)); }
+.rx-dlx .rx-dlx-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem 1rem 0 1.25rem; border-bottom: 1px solid #f3f4f6; }
+.rx-dlx-tabs { display: flex; gap: .25rem; min-width: 0; overflow-x: auto; }
+.rx-dlx-tabs button { position: relative; display: flex; align-items: center; gap: .5rem; padding: .6rem .9rem .75rem; border: 0; border-bottom: 2px solid transparent; background: transparent;
+	color: #6b7280; font-size: .92rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.rx-dlx-tabs button svg { width: 1.1rem; height: 1.1rem; flex: none; }
+.rx-dlx-tabs button:hover { color: #111827; }
+.rx-dlx-tabs button[aria-selected="true"] { color: #2563eb; border-bottom-color: #2563eb; }
+.rx-dlx-dot { width: .45rem; height: .45rem; border-radius: 999px; background: #2563eb; }
+.rx-dlx-n:not(:empty) { min-width: 1.25rem; padding: 0 .35rem; border-radius: 999px; background: #ea580c; color: #fff; font-size: .7rem; line-height: 1.25rem; text-align: center; }
+.rx-dlx-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.rx-dlx-pane[hidden] { display: none; }
+.rx-dlx-sub { margin: 0; padding: .85rem 1.25rem 0; font-size: .85rem; color: #6b7280; }
+.rx-dlx-sub b { color: #b45309; font-weight: 600; }
+.rx-dlx .rx-dl-body { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; padding-top: .85rem; }
+.rx-dlx footer { margin-top: auto; }
+.rx-dll-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem 1.25rem; border-bottom: 1px solid #f3f4f6; }
+.rx-dll-tools { display: flex; align-items: center; gap: .5rem; }
 .rx-dll-day { padding: .45rem .6rem; border: 1px solid #d1d5db; border-radius: .6rem; background: #fff; color: #111827; font-size: .85rem; }
-.rx-dll-chips { display: flex; flex-wrap: wrap; gap: .4rem; padding: .25rem 1.25rem .75rem; border-bottom: 1px solid #f3f4f6; }
+.rx-dll-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
 .rx-dll-chips button { padding: .35rem .75rem; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #374151; font-size: .8rem; font-weight: 600; cursor: pointer; }
 .rx-dll-chips button span { margin-left: .2rem; color: #6b7280; font-weight: 500; }
 .rx-dll-chips button.on { background: #2563eb; border-color: #2563eb; color: #fff; }
@@ -554,7 +571,10 @@
 html.rx-dark .rx-dll-n { box-shadow: 0 0 0 2px #18181b; }
 html.rx-dark .rx-dll-day, html.rx-dark .rx-dll-chips button { background: #27272a; border-color: #3f3f46; color: #f4f4f5; }
 html.rx-dark .rx-dll-chips button.on { background: #2563eb; border-color: #2563eb; }
-html.rx-dark .rx-dll-chips, html.rx-dark .rx-dll-row { border-color: #27272a; }
+html.rx-dark .rx-dll-bar, html.rx-dark .rx-dlx-head, html.rx-dark .rx-dll-row { border-color: #27272a; }
+html.rx-dark .rx-dlx-tabs button { color: #a1a1aa; }
+html.rx-dark .rx-dlx-tabs button:hover { color: #fff; }
+html.rx-dark .rx-dlx-tabs button[aria-selected="true"] { color: #93c5fd; border-bottom-color: #60a5fa; }
 html.rx-dark .rx-dll-row, html.rx-dark .rx-dll-when { color: #e4e4e7; }
 html.rx-dark .rx-dll-pill { background: #27272a; color: #d4d4d8; }
 html.rx-dark .rx-dll-pill.waiting { background: #2a1d05; color: #fbbf24; }
@@ -571,7 +591,7 @@ html.rx-dark .rx-dll-pill.not_done { background: #2a0a0a; color: #fca5a5; }
 .rx-dl-body { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1rem; padding: .5rem 1.25rem 1rem; overflow: auto; }
 .rx-dl-f { display: flex; flex-direction: column; gap: .3rem; margin: 0; font-size: .78rem; font-weight: 600; color: #374151; }
 .rx-dl-f.wide, .rx-dl-hint.wide { grid-column: 1 / -1; }
-.rx-dl-f input, .rx-dl-f select, .rx-dl-f textarea { width: 100%; padding: .55rem .7rem; border: 1px solid #d1d5db; border-radius: .6rem; background: #fff; color: #111827;
+.rx-dl-f input, .rx-dl-f select, .rx-dl-f textarea { box-sizing: border-box; width: 100%; padding: .55rem .7rem; border: 1px solid #d1d5db; border-radius: .6rem; background: #fff; color: #111827;
 	font-size: .9rem; font-weight: 400; transition: border-color .15s, box-shadow .15s; }
 .rx-dl-f input:focus, .rx-dl-f select:focus, .rx-dl-f textarea:focus { outline: 0; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
 .rx-dl-fee { display: flex; gap: .5rem; align-items: center; }
@@ -588,7 +608,8 @@ html.rx-dark .rx-dll-pill.not_done { background: #2a0a0a; color: #fca5a5; }
 .rx-dl-btn.primary:hover { background: #1d4ed8; }
 .rx-dl-btn.ghost { border-color: transparent; color: #b91c1c; }
 .rx-dl-btn.ghost:hover { background: #fef2f2; }
-@media (max-width: 560px) { .rx-dl-body { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .rx-dlx .rx-dl-body { grid-template-columns: 1fr 1fr; } .rx-dlx-tabs button span { font-size: .85rem; } }
+@media (max-width: 560px) { .rx-dl-body, .rx-dlx .rx-dl-body { grid-template-columns: 1fr; } }
 .rx-dl-toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); z-index: 10001; padding: .6rem 1rem; border-radius: .5rem; background: #111827; color: #fff; font-size: .85rem; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .rx-dl-toast.warn { background: #b45309; }
 html.rx-dark .rx-dls { color: #d1d5db; }
