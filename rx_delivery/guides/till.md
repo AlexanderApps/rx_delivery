@@ -28,6 +28,17 @@ order: 39
 - **Offline**, it works the same: the delivery is made when the sale syncs.
 - The next sale starts as a normal sale.
 
+## Following the till's deliveries
+
+The **Deliveries** button (under Deliver; its orange number is today's deliveries still
+waiting or on the road) lists this till's deliveries for a day, today by default, newest
+first:
+
+- **Waiting** (not out yet), **On the road** (since when, with which courier), **Delivered**
+  (when, to whom, how they paid) or **Not delivered** (why), with **All** and a count for each;
+- the delivery and sale numbers, the zone, and what's to collect (or Paid / On account);
+- pick another **day** to look back. It refreshes every minute while open (online only).
+
 ## Zones and the fee
 
 Each **zone** has a **Suggested Fee**: picking the zone fills it in. For a far address, type

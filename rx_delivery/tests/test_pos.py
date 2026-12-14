@@ -85,3 +85,22 @@ class TestTill(IntegrationTestCase):
 		frappe.db.set_single_value("Rx Delivery Settings", "at_till", 0)
 		frappe.clear_document_cache("Rx Delivery Settings", "Rx Delivery Settings")
 		self.assertEqual(pos.till_options(profile), {"enabled": False})
+
+	def test_till_deliveries(self):
+		profile = frappe.db.get_value("POS Profile", {"disabled": 0, "company": self.company}, "name")
+		if not profile:
+			self.skipTest("no POS Profile")
+		si = frappe.get_doc(
+			{"doctype": "Sales Invoice", "company": self.company, "customer": self.customer, "pos_profile": profile, "posting_date": nowdate(),
+			 "due_date": nowdate(), "update_stock": 0, "items": [{"item_code": self.item, "qty": 1, "rate": 15}]}
+		).insert()  # fmt: skip
+		si.submit()
+		name = pos.make(si, {"phone": "0244556677", "address_text": "Here"})
+		before = pos.till_deliveries(profile)
+		row = next(r for r in before["rows"] if r.name == name)
+		self.assertEqual((row.source, row.status), (si.name, "Pending"))
+		frappe.db.set_value("Rx Delivery", name, "status", "Out for delivery")
+		after = pos.till_deliveries(profile)
+		self.assertEqual(after["counts"]["out"], before["counts"]["out"] + 1)
+		self.assertEqual(after["counts"]["waiting"], before["counts"]["waiting"] - 1)
+		self.assertNotIn(name, [r.name for r in pos.till_deliveries(profile, add_days(nowdate(), -1))["rows"]])  # another day

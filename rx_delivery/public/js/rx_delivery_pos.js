@@ -4,6 +4,9 @@
 // with the sale (Sales Invoice.rx_delivery_info), online or saved offline and synced later, and
 // its Rx Delivery is made when the sale is submitted. If the customer pays the courier, the
 // cashier takes payment as Pay on Delivery.
+// A Deliveries button beside it lists this till's deliveries for a day (today by default): who,
+// where they are (waiting, on the road with whom, delivered, not delivered) and what's to collect;
+// its badge counts today's still to go out or on the road.
 (() => {
 	if (window.__rx_delivery_pos) return;
 	window.__rx_delivery_pos = true;
@@ -181,14 +184,15 @@
 
 	// ---- on screen ------------------------------------------------------------------------------
 	const ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`;
-	let side, head;
-	function button(cls) {
+	const LIST_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>`;
+	let side, head, listSide, listHead;
+	function button(cls, open = openForm) {
 		const b = document.createElement("button");
 		b.type = "button";
 		b.className = cls;
 		b.addEventListener("click", (e) => {
 			e.stopPropagation();
-			openForm();
+			open();
 		});
 		return b;
 	}
@@ -199,16 +203,23 @@
 			const bar = inv.parentElement;
 			(bar.querySelector(".rx-pls") || bar.querySelector(".rxp-side") || inv).after(side);
 		}
+		if (side?.isConnected && !listSide?.isConnected) {
+			listSide = listSide || button("rx-dls rx-dll", openList);
+			side.after(listSide);
+		}
 		const theme = document.querySelector(".rx-theme");
 		if (theme && !head?.isConnected) {
 			head = head || button("rx-theme-btn rx-dlh");
 			theme.parentNode.insertBefore(head, theme);
 		}
+		if (head?.isConnected && !listHead?.isConnected) {
+			listHead = listHead || button("rx-theme-btn rx-dlh rx-dll", openList);
+			head.after(listHead);
+		}
 	}
 	function render() {
 		if (!opts?.enabled) {
-			side?.remove();
-			head?.remove();
+			for (const b of [side, head, listSide, listHead]) b?.remove();
 			return;
 		}
 		place();
@@ -224,6 +235,137 @@
 			head.title = tip;
 			head.innerHTML = ICON;
 		}
+		const n = openCount;
+		const ltip = n ? t("Deliveries: {0} to go out or on the road", [n]) : t("Deliveries from this till");
+		if (listSide) {
+			listSide.title = ltip;
+			listSide.innerHTML = `${LIST_ICON}${n ? `<span class="rx-dll-n">${n > 99 ? "99+" : n}</span>` : ""}<span class="rx-dls-tip">${esc(ltip)}</span>`;
+		}
+		if (listHead) {
+			listHead.title = ltip;
+			listHead.innerHTML = `${LIST_ICON}${n ? `<span class="rx-dll-n">${n > 99 ? "99+" : n}</span>` : ""}`;
+		}
+	}
+
+	// ---- the Deliveries panel -------------------------------------------------------------------
+	let openCount = 0, countAt = 0, listModal = null, listTimer = null;
+	const STATUS = {
+		Pending: ["waiting", "Waiting"],
+		Packed: ["waiting", "Packed"],
+		"Out for delivery": ["out", "On the road"],
+		Delivered: ["delivered", "Delivered"],
+		Failed: ["not_done", "Not delivered"],
+		Returned: ["not_done", "Returned"],
+	};
+	const FILTERS = [
+		["all", "All"],
+		["waiting", "Waiting"],
+		["out", "On the road"],
+		["delivered", "Delivered"],
+		["not_done", "Not delivered"],
+	];
+	const hhmm = (d) => (d ? String(d).slice(11, 16) : "");
+	const today = () => {
+		const d = new Date();
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+	};
+	async function refreshCount(force) {
+		if (!till || !opts?.enabled || !navigator.onLine) return;
+		if (!force && Date.now() - countAt < 120000) return;
+		countAt = Date.now();
+		try {
+			const r = await call("till_deliveries", { pos_profile: till });
+			openCount = r.counts.waiting + r.counts.out;
+			render();
+		} catch (e) {
+			/* the badge waits for the next try */
+		}
+	}
+	function rowHtml(r) {
+		const [kind, label] = STATUS[r.status] || ["", r.status];
+		const collect = r.payment === "Collect on delivery" && +r.amount_to_collect;
+		let when = "";
+		if (r.status === "Out for delivery") when = t("Out {0} with {1}", [hhmm(r.out_at), r.courier_name || t("the courier")]);
+		else if (r.status === "Delivered") when = t("Delivered {0}{1}", [hhmm(r.delivered_at), r.received_by ? " · " + t("to {0}", [r.received_by]) : ""]);
+		else if (r.status === "Failed") when = t("Not delivered {0}: {1}", [hhmm(r.failed_at), t(r.failure_reason || "")]);
+		else if (r.status === "Returned") when = t("Came back to the pharmacy");
+		else when = [t("Sold {0}", [hhmm(r.creation)]), r.courier_name && t("for {0}", [r.courier_name])].filter(Boolean).join(" · ");
+		const money_ = collect
+			? r.status === "Delivered" && r.collected_method
+				? r.collected_method === "Not collected"
+					? `<b class="bad">${esc(t("Not paid"))}</b>`
+					: `${esc(t(r.collected_method))} ${money(r.collected_amount)}`
+				: `<b>${esc(t("Collect {0}", [money(r.amount_to_collect)]))}</b>`
+			: esc(r.payment === "On account" ? t("On account") : t("Paid"));
+		return `<li class="rx-dll-row"><span class="rx-dll-pill ${kind}">${esc(t(label))}</span>
+			<div class="rx-dll-who"><b>${esc(r.customer_name || "")}</b><small>${esc([r.name, r.source, r.zone].filter(Boolean).join(" · "))}</small></div>
+			<div class="rx-dll-when">${esc(when)}</div><div class="rx-dll-amt">${money_}</div></li>`;
+	}
+	async function openList() {
+		if (!till || !opts?.enabled) return;
+		closeList();
+		let day = today(), filter = "all", data = null;
+		listModal = document.createElement("div");
+		listModal.className = "rx-dl-modal";
+		listModal.innerHTML = `<div class="rx-dl-card rx-dll-card" role="dialog" aria-modal="true" aria-label="${esc(t("Deliveries from this till"))}">
+			<header><div><h3>${esc(t("Deliveries from this till"))}</h3><p>${esc(till)}</p></div>
+				<div class="rx-dll-tools"><input type="date" class="rx-dll-day" value="${day}" max="${day}">
+				<button type="button" class="rx-dl-btn" data-act="refresh">${esc(t("Refresh"))}</button>
+				<button type="button" class="rx-dl-x" aria-label="${esc(t("Close"))}">×</button></div></header>
+			<nav class="rx-dll-chips"></nav><div class="rx-dll-list"></div></div>`;
+		document.body.appendChild(listModal);
+		const $ = (q) => listModal.querySelector(q);
+		const draw = () => {
+			if (!data) return;
+			$(".rx-dll-chips").innerHTML = FILTERS.map(([k, l]) => `<button type="button" data-f="${k}" class="${k === filter ? "on" : ""}">${esc(t(l))} <span>${data.counts[k]}</span></button>`).join("");
+			for (const b of listModal.querySelectorAll("[data-f]"))
+				b.onclick = () => {
+					filter = b.dataset.f;
+					draw();
+				};
+			const rows = data.rows.filter((r) => filter === "all" || (STATUS[r.status] || [])[0] === filter);
+			$(".rx-dll-list").innerHTML = rows.length
+				? `<ul>${rows.map(rowHtml).join("")}</ul>`
+				: `<p class="rx-dll-empty">${esc(data.rows.length ? t("None here.") : t("No deliveries from this till on this day."))}</p>`;
+		};
+		const load = async () => {
+			if (!navigator.onLine) {
+				$(".rx-dll-list").innerHTML = `<p class="rx-dll-empty">${esc(t("Offline: deliveries show when the till is back online."))}</p>`;
+				return;
+			}
+			$(".rx-dll-list").classList.add("busy");
+			try {
+				data = await call("till_deliveries", { pos_profile: till, date: day });
+				if (day === today()) {
+					openCount = data.counts.waiting + data.counts.out;
+					countAt = Date.now();
+					render();
+				}
+				draw();
+			} catch (e) {
+				$(".rx-dll-list").innerHTML = `<p class="rx-dll-empty">${esc(t("Couldn't load the deliveries. Try again."))}</p>`;
+			} finally {
+				$(".rx-dll-list")?.classList.remove("busy");
+			}
+		};
+		$(".rx-dl-x").onclick = closeList;
+		$('[data-act="refresh"]').onclick = load;
+		$(".rx-dll-day").onchange = (e) => {
+			day = e.target.value || today();
+			load();
+		};
+		listModal.addEventListener("mousedown", (e) => e.target === listModal && closeList());
+		listModal.addEventListener("keydown", (e) => {
+			e.stopPropagation(); // POS Next's shortcuts stay out of the panel
+			if (e.key === "Escape") closeList();
+		});
+		listTimer = setInterval(() => day === today() && load(), 60000); // live while open
+		await load();
+	}
+	function closeList() {
+		clearInterval(listTimer);
+		listModal?.remove();
+		listModal = null;
 	}
 
 	// ---- the form ------------------------------------------------------------------------------
@@ -339,6 +481,7 @@
 			pending = store.get(pendKey());
 			await loadOptions();
 		}
+		refreshCount();
 		const items = (cart.invoiceItems || []).filter((i) => i.item_code !== feeCode());
 		if (items.length) had = true;
 		else if (had) {
@@ -346,6 +489,7 @@
 			if (pending) {
 				save(null);
 				for (const l of feeLines(cart)) cart.removeItem?.(l.item_code, l.uom);
+				setTimeout(() => refreshCount(true), 4000); // the sale that was just delivered-to counts
 			}
 		}
 		render();
@@ -373,6 +517,50 @@
 	white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 50; }
 .rx-dls:hover .rx-dls-tip { opacity: 1; }
 @media (min-width: 1024px) { .rx-dlh { display: none !important; } }
+.rx-dll { position: relative; }
+.rx-dll-n { position: absolute; top: .2rem; right: .15rem; min-width: 1.1rem; height: 1.1rem; padding: 0 .25rem; border-radius: 999px; background: #ea580c; color: #fff;
+	font-size: .65rem; font-weight: 700; line-height: 1.1rem; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.rx-dll-card { width: min(860px, 100%); height: min(680px, calc(100vh - 2rem)); }
+.rx-dll-card header { flex-wrap: wrap; gap: .5rem; }
+.rx-dll-tools { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+.rx-dll-day { padding: .45rem .6rem; border: 1px solid #d1d5db; border-radius: .6rem; background: #fff; color: #111827; font-size: .85rem; }
+.rx-dll-chips { display: flex; flex-wrap: wrap; gap: .4rem; padding: .25rem 1.25rem .75rem; border-bottom: 1px solid #f3f4f6; }
+.rx-dll-chips button { padding: .35rem .75rem; border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #374151; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.rx-dll-chips button span { margin-left: .2rem; color: #6b7280; font-weight: 500; }
+.rx-dll-chips button.on { background: #2563eb; border-color: #2563eb; color: #fff; }
+.rx-dll-chips button.on span { color: #dbeafe; }
+.rx-dll-list { flex: 1; overflow: auto; padding: .25rem 1.25rem 1rem; transition: opacity .15s; }
+.rx-dll-list.busy { opacity: .55; }
+.rx-dll-list ul { list-style: none; margin: 0; padding: 0; }
+.rx-dll-row { display: grid; grid-template-columns: 7rem minmax(0, 1.7fr) minmax(0, 1.2fr) 6.5rem; gap: .75rem; align-items: center; padding: .7rem 0; border-bottom: 1px solid #f3f4f6; font-size: .85rem; color: #111827; }
+.rx-dll-row:last-child { border-bottom: 0; }
+.rx-dll-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx-dll-who small { display: block; color: #6b7280; font-size: .75rem; overflow-wrap: anywhere; }
+.rx-dll-when { color: #374151; }
+.rx-dll-amt { text-align: right; white-space: nowrap; }
+.rx-dll-amt .bad { color: #b91c1c; }
+.rx-dll-pill { justify-self: start; padding: .2rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; background: #f3f4f6; color: #4b5563; }
+.rx-dll-pill.waiting { background: #fff7ed; color: #c2410c; }
+.rx-dll-pill.out { background: #eff6ff; color: #1d4ed8; }
+.rx-dll-pill.delivered { background: #f0fdf4; color: #15803d; }
+.rx-dll-pill.not_done { background: #fef2f2; color: #b91c1c; }
+.rx-dll-empty { margin: 2.5rem 0; text-align: center; color: #6b7280; font-size: .9rem; }
+@media (max-width: 640px) {
+	.rx-dll-row { grid-template-columns: minmax(0, 1fr) auto; }
+	.rx-dll-pill { grid-column: 1 / -1; }
+	.rx-dll-when { grid-column: 1 / -1; font-size: .8rem; color: #6b7280; }
+	.rx-dll-amt { grid-row: 2; grid-column: 2; }
+}
+html.rx-dark .rx-dll-n { box-shadow: 0 0 0 2px #18181b; }
+html.rx-dark .rx-dll-day, html.rx-dark .rx-dll-chips button { background: #27272a; border-color: #3f3f46; color: #f4f4f5; }
+html.rx-dark .rx-dll-chips button.on { background: #2563eb; border-color: #2563eb; }
+html.rx-dark .rx-dll-chips, html.rx-dark .rx-dll-row { border-color: #27272a; }
+html.rx-dark .rx-dll-row, html.rx-dark .rx-dll-when { color: #e4e4e7; }
+html.rx-dark .rx-dll-pill { background: #27272a; color: #d4d4d8; }
+html.rx-dark .rx-dll-pill.waiting { background: #2a1d05; color: #fbbf24; }
+html.rx-dark .rx-dll-pill.out { background: #172554; color: #93c5fd; }
+html.rx-dark .rx-dll-pill.delivered { background: #052e16; color: #4ade80; }
+html.rx-dark .rx-dll-pill.not_done { background: #2a0a0a; color: #fca5a5; }
 .rx-dl-modal { position: fixed; inset: 0; z-index: 9600; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(17,24,39,.45); backdrop-filter: blur(2px); }
 .rx-dl-card { width: min(640px, 100%); max-height: calc(100vh - 2rem); display: flex; flex-direction: column; background: #fff; border-radius: 1rem; box-shadow: 0 24px 60px rgba(0,0,0,.25); overflow: hidden; }
 .rx-dl-card header { display: flex; justify-content: space-between; align-items: flex-start; padding: 1rem 1.25rem .5rem; }

@@ -70,6 +70,42 @@ def till_options(pos_profile: str | None = None) -> dict:
 	}
 
 
+WAITING = ("Pending", "Packed")
+NOT_DONE = ("Failed", "Returned")
+
+
+@frappe.whitelist()
+def till_deliveries(pos_profile: str, date: str | None = None) -> dict:
+	"""The Deliveries panel at the till: deliveries of this till's sales on a day (today by
+	default), newest first, and how many are still to go out or on the road (today)."""
+	from frappe.utils import getdate, today
+
+	frappe.has_permission("POS Profile", "read", pos_profile, throw=True)
+	day = getdate(date or today())
+	rows = frappe.db.sql(
+		"""select d.name, d.status, d.customer_name, d.phone, d.courier, d.payment, d.amount_to_collect,
+			d.collected_amount, d.collected_method, d.currency, d.zone, d.fee, d.creation, d.out_at,
+			d.delivered_at, d.failed_at, d.failure_reason, d.received_by, d.source
+		from `tabRx Delivery` d join `tabSales Invoice` si on si.name = d.source
+		where d.source_type = 'Sales Invoice' and si.pos_profile = %s and si.posting_date = %s and d.status != 'Cancelled'
+		order by d.creation desc""",
+		(pos_profile, day),
+		as_dict=True,
+	)
+	names = {r.courier for r in rows if r.courier}
+	couriers = dict(frappe.get_all("Rx Courier", {"name": ("in", list(names) or [""])}, ["name", "courier_name"], as_list=True))
+	for r in rows:
+		r.courier_name = couriers.get(r.courier) or r.courier
+	counts = {
+		"all": len(rows),
+		"waiting": sum(r.status in WAITING for r in rows),
+		"out": sum(r.status == "Out for delivery" for r in rows),
+		"delivered": sum(r.status == "Delivered" for r in rows),
+		"not_done": sum(r.status in NOT_DONE for r in rows),
+	}
+	return {"date": str(day), "rows": rows, "counts": counts}
+
+
 @frappe.whitelist()
 def last_for(customer: str) -> dict:
 	"""The customer's last delivery details, to fill the Deliver form."""
