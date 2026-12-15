@@ -13,7 +13,7 @@ frappe.query_reports["Deliveries"] = {
 			return `<a href="/desk/rx-delivery/${encodeURIComponent(data.name)}">${frappe.utils.escape_html(data.name)}</a>`;
 		value = default_formatter(value, row, column, data);
 		if (column.fieldname === "status" && data) {
-			const c = { Delivered: "green", Failed: "red", Returned: "gray", "Out for delivery": "orange", Packed: "blue", Pending: "orange" }[data.status];
+			const c = { Pending: "orange", Packed: "cyan", "Out for delivery": "blue", Delivered: "green", Failed: "red", Returned: "purple", Cancelled: "gray" }[data.status];
 			if (c) value = `<span class="indicator-pill ${c}">${value}</span>`;
 		}
 		return value;

@@ -7,7 +7,7 @@ frappe.ui.form.on("Rx Delivery", {
 	},
 	refresh(frm) {
 		const d = frm.doc;
-		const tone = { Pending: "orange", Packed: "blue", "Out for delivery": "yellow", Delivered: "green", Failed: "red", Returned: "gray", Cancelled: "gray" }[d.status];
+		const tone = { Pending: "orange", Packed: "cyan", "Out for delivery": "blue", Delivered: "green", Failed: "red", Returned: "purple", Cancelled: "gray" }[d.status];
 		frm.page.set_indicator(__(d.status), tone);
 		if (frm.is_new()) return;
 		const open = ["Pending", "Packed"].includes(d.status);
