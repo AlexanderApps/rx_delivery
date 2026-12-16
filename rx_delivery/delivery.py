@@ -1,11 +1,11 @@
-"""Rx Delivery from a sale (Sales Invoice, Delivery Note or Sales Order), who counts as a
-pharmacist, and the Rx Home tile."""
+"""Rx Delivery from a sale (Sales Invoice, Delivery Note or Sales Order) or a transfer between
+branches (a Stock Entry sent through transit), who counts as a pharmacist, and the Rx Home tile."""
 
 import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
-SOURCES = ("Sales Invoice", "Delivery Note", "Sales Order")
+SOURCES = ("Sales Invoice", "Delivery Note", "Sales Order", "Stock Entry")
 OPEN = ("Pending", "Packed")
 PHARMACIST_ROLES = ("Rx Care Pharmacist", "Controlled Drugs Officer", "System Manager")
 COLD = ("Cold chain", "Frozen")
@@ -69,7 +69,7 @@ def _phone(doc) -> str | None:
 def create_from(source_type: str, source: str) -> str:
 	"""An Rx Delivery for a submitted sale (or the one it already has)."""
 	if source_type not in SOURCES:
-		frappe.throw(_("Deliveries are made from a Sales Invoice, Delivery Note or Sales Order."))
+		frappe.throw(_("Deliveries are made from a Sales Invoice, Delivery Note, Sales Order or a transfer (Stock Entry)."))
 	doc = frappe.get_doc(source_type, source)
 	doc.check_permission("read")
 	frappe.has_permission("Rx Delivery", "create", throw=True)
@@ -77,9 +77,11 @@ def create_from(source_type: str, source: str) -> str:
 		frappe.throw(_("Submit the {0} first.").format(_(source_type)))
 	if doc.get("is_return"):
 		frappe.throw(_("A return isn't delivered."))
+	if source_type == "Stock Entry" and not (doc.purpose == "Material Transfer" and doc.add_to_transit):
+		frappe.throw(_("Only a transfer sent through transit (Add to Transit) is delivered."))
 	if found := _existing(source_type, source):
 		return found
-	d = frappe.get_doc(build(doc))
+	d = frappe.get_doc(build_transfer(doc) if source_type == "Stock Entry" else build(doc))
 	d.insert()
 	return d.name
 
@@ -124,6 +126,39 @@ def build(doc) -> dict:
 			"controlled": controlled,
 			"cold_chain": cold,
 		}
+
+
+def build_transfer(doc) -> dict:
+	"""An Rx Delivery's values from stock sent to another branch: the branch is the "customer"
+	(its name, shop address and phone, from the app that knows branches: hook
+	rx_delivery_transfer_destination), nothing to collect."""
+	dest = {}
+	for fn in frappe.get_hooks("rx_delivery_transfer_destination"):
+		dest = frappe.get_attr(fn)(doc) or {}
+		if dest:
+			break
+	items = list(doc.items)
+	target = next((i.t_warehouse for i in items if i.t_warehouse), doc.get("to_warehouse"))
+	controlled, cold = _flags(items)
+	return {
+		"doctype": "Rx Delivery",
+		"customer": None,
+		"customer_name": dest.get("name") or target,
+		"company": doc.company,
+		"source_type": "Stock Entry",
+		"source": doc.name,
+		"warehouse": next((i.s_warehouse for i in items if i.s_warehouse), doc.get("from_warehouse")),
+		"posting_date": doc.posting_date,
+		"address": dest.get("address"),
+		"phone": dest.get("phone"),
+		"payment": "Prepaid",  # nothing to collect
+		"amount_to_collect": 0,
+		"grand_total": 0,
+		"currency": frappe.get_cached_value("Company", doc.company, "default_currency"),
+		"items_summary": _summary(items),
+		"controlled": controlled,
+		"cold_chain": cold,
+	}
 
 
 # ---- Rx Home --------------------------------------------------------------------------------

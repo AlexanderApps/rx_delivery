@@ -96,8 +96,8 @@
    "fieldtype": "Link",
    "label": "Customer",
    "options": "Customer",
-   "reqd": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "mandatory_depends_on": "eval:doc.source_type!='Stock Entry'"
   },
   {
    "fieldname": "customer_name",
@@ -122,7 +122,7 @@
    "fieldname": "source_type",
    "fieldtype": "Select",
    "label": "From",
-   "options": "\nSales Invoice\nDelivery Note\nSales Order"
+   "options": "\nSales Invoice\nDelivery Note\nSales Order\nStock Entry"
   },
   {
    "fieldname": "source",

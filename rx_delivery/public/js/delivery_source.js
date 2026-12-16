@@ -1,8 +1,10 @@
-// Sales Invoice / Delivery Note / Sales Order: "Create → Delivery" (or "Delivery" to open the one it has)
+// Sales Invoice / Delivery Note / Sales Order, and a transfer sent through transit (Stock Entry):
+// "Create → Delivery" (or "Delivery" to open the one it has)
 (() => {
 	const handler = {
 		async refresh(frm) {
 			if (frm.doc.docstatus !== 1 || frm.doc.is_return || !frappe.model.can_read("Rx Delivery")) return;
+			if (frm.doctype === "Stock Entry" && !(frm.doc.purpose === "Material Transfer" && frm.doc.add_to_transit)) return;
 			const found = await frappe.db.get_value("Rx Delivery", { source_type: frm.doctype, source: frm.doc.name, status: ["!=", "Cancelled"] }, ["name", "status"]);
 			const d = found.message;
 			if (d?.name) {
@@ -24,5 +26,5 @@
 			);
 		},
 	};
-	for (const dt of ["Sales Invoice", "Delivery Note", "Sales Order"]) frappe.ui.form.on(dt, handler);
+	for (const dt of ["Sales Invoice", "Delivery Note", "Sales Order", "Stock Entry"]) frappe.ui.form.on(dt, handler);
 })();

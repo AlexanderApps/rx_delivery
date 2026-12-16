@@ -18,6 +18,12 @@ stock and bills nothing, so make the Delivery Note and Sales Invoice as usual. T
 collect the order total instead: **Deliveries from Sales Orders → Collect on delivery** in Rx
 Delivery Settings. **Payment** on the delivery can always be changed.
 
+**Transfers between branches** (with RxPharm's Rx Setup): **Create → Delivery** on a Stock
+Entry sent through transit (Add to Transit, as a branch's stock request is). The delivery goes
+to the receiving branch: its name, shop address and phone, nothing to collect. **Delivered**
+only records the hand-over: the stock reaches the branch's shelf when its Branch Manager or
+Pharmacist presses **Receive** on the Stock Entry, and the branch is told in chat to do so.
+
 | Status | Means |
 |---|---|
 | **Pending** | Waiting for a courier |
@@ -85,7 +91,8 @@ On a **Failed** delivery:
 
 - **Try Again**: back on the board (the failure stays in its timeline);
 - **Returned**: it came back. A draft return of the sale opens; check it and submit to put the
-  stock back. A Sales Order moved no stock: nothing to reverse.
+  stock back. A Sales Order moved no stock: nothing to reverse. A transfer's stock stays in
+  the receiving branch's In Transit warehouse until it's sent again or received.
 
 ## Messages to customers
 

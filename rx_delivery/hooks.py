@@ -23,6 +23,7 @@ doctype_js = {
 	"Sales Invoice": "public/js/delivery_source.js",
 	"Delivery Note": "public/js/delivery_source.js",
 	"Sales Order": "public/js/delivery_source.js",
+	"Stock Entry": "public/js/delivery_source.js",  # a transfer sent through transit
 }
 
 # ERPNext's Delivery Trip carries the deliveries (Delivery Stop.rx_delivery): rx_delivery.trips
