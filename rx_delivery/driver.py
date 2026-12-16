@@ -69,11 +69,10 @@ def address_text(html: str | None, landmark: str | None = None) -> str:
 
 
 def wa_number(phone: str | None) -> str:
-	d = re.sub(r"\D", "", cstr(phone))
-	cc = re.sub(r"\D", "", cstr(frappe.db.get_single_value("Rx Delivery Settings", "country_code")))
-	if cc and d.startswith("0"):
-		d = cc + d.lstrip("0")
-	return d
+	"""The first number in the field, in wa.me's form (rx_delivery.phones)."""
+	from rx_delivery import phones
+
+	return phones.wa(phone, cstr(frappe.db.get_single_value("Rx Delivery Settings", "country_code")))
 
 
 # ---- the driver page ------------------------------------------------------------------------

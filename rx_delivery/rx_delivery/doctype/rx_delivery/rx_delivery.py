@@ -22,6 +22,7 @@ def new_code() -> str:
 
 class RxDelivery(Document):
 	def validate(self):
+		self.tidy_phones()
 		if not self.whatsapp:
 			self.whatsapp = self.phone
 		if self.address and (self.is_new() or self.has_value_changed("address") or not self.address_display):
@@ -43,6 +44,19 @@ class RxDelivery(Document):
 		# not once it's left: the customer was never told a code the courier would then need
 		if not self.delivery_code and self.status in OPEN and ask_code():
 			self.delivery_code = new_code()
+
+	def tidy_phones(self):
+		"""One number per field (rx_delivery.phones): "025 000 0014 / 054 000 0015" → phone
+		0250000014, WhatsApp 0540000015 (the second number, when WhatsApp is empty)."""
+		from rx_delivery import phones
+
+		cc = frappe.db.get_single_value("Rx Delivery Settings", "country_code")
+		found = phones.numbers(self.phone, cc)
+		if self.whatsapp:
+			self.whatsapp = phones.first(self.whatsapp, cc) or (found[1] if len(found) > 1 else None)
+		elif len(found) > 1:
+			self.whatsapp = found[1]
+		self.phone = found[0] if found else None
 
 	def on_trash(self):
 		if self.trip and frappe.db.get_value("Delivery Trip", self.trip, "docstatus") == 1:
