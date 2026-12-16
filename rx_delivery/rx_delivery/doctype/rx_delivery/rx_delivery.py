@@ -37,8 +37,9 @@ class RxDelivery(Document):
 		elif not flt(self.amount_to_collect):
 			self.amount_to_collect = flt(self.grand_total)
 		# a Sales Order's delivery is tracked, not charged: no zone fee suggested
-		if self.zone and self.is_new() and not flt(self.fee) and self.source_type != "Sales Order":
+		if self.zone and self.is_new() and not flt(self.fee) and self.source_type not in ("Sales Order", "Stock Entry"):
 			self.fee = flt(frappe.db.get_value("Rx Delivery Zone", self.zone, "fee"))
+		self.fee = flt(self.fee)  # 0, not empty, when there's none
 		if not self.currency:
 			self.currency = frappe.get_cached_value("Company", self.company, "default_currency")
 		# not once it's left: the customer was never told a code the courier would then need
