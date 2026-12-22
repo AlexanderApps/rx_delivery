@@ -64,6 +64,8 @@ Statuses follow the trip: Pending → Packed → Out for delivery (trip submitte
 
 Switched on and off with rx_setup (Rx Setup Settings → Features → Delivery).
 
+A courier's pay rate and a zone's fees can't be below zero, however they're saved.
+
 ## For Rx UI: `rx_delivery.ui_api`
 
 Rx UI (the /rx app) uses rx_delivery only through `rx_delivery/ui_api.py`: what it imports and the endpoints its Deliveries page calls (`rx_delivery.ui_api.<name>`). Everything

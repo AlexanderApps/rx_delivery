@@ -6,6 +6,7 @@ given."""
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt
 
 RECORDS = {"Employee": "Driver page", "External rider": "Driver page", "Third party": "Handover note", "Subcontractor": "Handover note"}
 FUEL = {"Motorbike": "Petrol", "Car": "Petrol", "Van": "Diesel", "Bicycle": "Electric", "On foot": "Electric"}
@@ -19,6 +20,8 @@ class RxCourier(Document):
 			self.employee = None
 		else:
 			self.net_at_cashup = 0
+		if flt(self.pay_rate) < 0:
+			frappe.throw(_("The pay rate can't be below zero."))
 		if self.pay_basis == "Share of fee" and self.pay_rate and not 0 < self.pay_rate <= 100:
 			frappe.throw(_("A share of the fee is a percentage between 0 and 100."))
 
