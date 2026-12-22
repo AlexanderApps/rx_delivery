@@ -63,3 +63,10 @@ Statuses follow the trip: Pending → Packed → Out for delivery (trip submitte
 (stop ticked Visited); a cancelled trip puts what wasn't delivered back on the board.
 
 Switched on and off with rx_setup (Rx Setup Settings → Features → Delivery).
+
+## For Rx UI: `rx_delivery.ui_api`
+
+Rx UI (the /rx app) uses rx_delivery only through `rx_delivery/ui_api.py`: what it imports and the endpoints its Deliveries page calls (`rx_delivery.ui_api.<name>`). Everything
+else may change freely. `tests/test_ui_api.py` records every name there and its parameters;
+a change that breaks it bumps `ui_api.CONTRACT`, updates the record, and raises Rx UI's
+minimum for rx_delivery.
