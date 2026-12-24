@@ -1,3 +1,4 @@
+import unittest
 from unittest.mock import patch
 
 import frappe
@@ -106,7 +107,9 @@ class TestDelivery(IntegrationTestCase):
 		trip = frappe.get_doc("Delivery Trip", name)
 		self.assertEqual([s.rx_delivery for s in trip.delivery_stops], [da, db_])
 		self.assertEqual(frappe.db.get_value("Rx Delivery", da, ["trip", "courier"]), (name, c.name))
-		self.assertEqual(delivery.badge(), None if not frappe.db.count("Rx Delivery", {"status": ("in", delivery.OPEN), "trip": ("is", "not set")}) else delivery.badge())
+		courier, failed = delivery.waiting()
+		self.assertEqual((delivery.badge() or {}).get("count", 0), courier + failed)
+		self.assertNotIn(da, frappe.get_all("Rx Delivery", {"trip": ("is", "not set")}, pluck="name"))
 
 		# taken off the draft trip: back on the board
 		trip.delivery_stops = [s for s in trip.delivery_stops if s.rx_delivery == da]
@@ -187,3 +190,13 @@ class TestDelivery(IntegrationTestCase):
 		b = dispatch.board()
 		self.assertIn(d, [x.name for x in b["waiting"]])
 		self.assertTrue(b["pharmacist"])
+
+
+class TestBadgeScope(unittest.TestCase):
+	"""The Rx Home / To do tile counts only the person's branches, as the sidebar does."""
+
+	def test_limited_person_sees_no_more_than_everyone(self):
+		everyone = sum(delivery.waiting("Administrator"))
+		staff = frappe.get_all("Rx Staff", {"enabled": 1, "all_branches": 0}, pluck="user", limit=5)
+		for u in staff:
+			self.assertLessEqual(sum(delivery.waiting(u)), everyone)

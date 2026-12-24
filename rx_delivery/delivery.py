@@ -166,6 +166,35 @@ def show_tile(user: str | None = None) -> bool:
 	return bool(frappe.has_permission("Rx Delivery", "read", user=user))
 
 
+def _scope(user: str | None) -> list[str] | None:
+	"""The warehouses of the person's branches (rx_setup); None: every branch."""
+	if "rx_setup" not in frappe.get_installed_apps():
+		return None
+	from rx_setup.scope import warehouses
+
+	return warehouses(user)
+
+
+def waiting(user: str | None = None) -> tuple[int, int]:
+	"""(waiting for a courier, not delivered: to decide) at the person's branches. Waiting: open
+	with no trip, or its trip cancelled. Counted as rx_ui's Deliveries badge counts them."""
+	whs = _scope(user)
+	where = "" if whs is None else " and (ifnull(d.warehouse, '') = '' or d.warehouse in %(whs)s)"
+	courier, failed = frappe.db.sql(
+		f"""select
+			sum(d.status in %(open)s and (ifnull(d.trip, '') = ''
+				or exists (select 1 from `tabDelivery Trip` t where t.name = d.trip and t.docstatus = 2))),
+			sum(d.status = 'Failed')
+		from `tabRx Delivery` d where d.docstatus < 2{where}""",
+		{"open": OPEN, "whs": tuple(whs or ()) or ("",)},
+	)[0]
+	return cint(courier), cint(failed)
+
+
 def badge(user: str | None = None) -> dict | None:
-	n = frappe.db.count("Rx Delivery", {"status": ("in", OPEN), "trip": ("is", "not set")})
-	return {"count": n, "tone": "orange", "title": _("{0} delivery(ies) waiting for a courier").format(n)} if n else None
+	courier, failed = waiting(user)
+	if not courier + failed:
+		return None
+	parts = [_("{0} waiting for a courier").format(courier)] if courier else []
+	parts += [_("{0} not delivered: decide what's next").format(failed)] if failed else []
+	return {"count": courier + failed, "tone": "orange", "title": " · ".join(parts)}
