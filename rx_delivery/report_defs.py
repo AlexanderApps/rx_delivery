@@ -26,9 +26,11 @@ def report_definitions() -> list[dict]:
 				{"fieldname": "payment", "label": _("Payment"), "type": "select", "options": ["", "Prepaid", "Collect on delivery", "On account"]},
 			],
 			"fixed": {"company": "@company"},
+			# on screen and printed; Export has every column (fee, time on the road, handling, cash-up)
+			"columns": ["name", "posting_date", "customer_name", "zone", "courier", "status", "amount_to_collect", "collected_amount", "collected_method", "minutes", "failure_reason"],
 			"chart": "report",
 			"cards": "report",
-			"totals": ["fee", "amount_to_collect", "collected_amount"],
+			"totals": ["amount_to_collect", "collected_amount"],
 			"links": {"name": "Rx Delivery", "courier": "Rx Courier", "cashup": "Rx Courier Cash-up"},
 			"mobile": ["customer_name", "status", "amount_to_collect"],
 		},
