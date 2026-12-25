@@ -29,6 +29,7 @@ RECORD = {
 	'mark_packed': '(name: str) -> None',
 	'message_opened': '(name: str, kind: str) -> None',
 	'messages_for': '(name: str, kind: str | None = None) -> list[dict]',
+	'report_definitions': "() -> 'list[dict]'",
 	'returned': '(name: str) -> str | None',
 	'try_again': '(name: str) -> None',
 }

@@ -72,3 +72,5 @@ Rx UI (the /rx app) uses rx_delivery only through `rx_delivery/ui_api.py`: what 
 else may change freely. `tests/test_ui_api.py` records every name there and its parameters;
 a change that breaks it bumps `ui_api.CONTRACT`, updates the record, and raises Rx UI's
 minimum for rx_delivery.
+
+`ui_api.report_definitions()` (`report_defs.py`) lists the rx_delivery reports Rx UI shows in its Reports workspace: Deliveries, Courier Performance, Pay on Delivery Reconciliation. rx_ui runs them through Frappe's report runner, so their roles and Rx Delivery's record rules hold. Add a report there.

@@ -26,5 +26,8 @@ from rx_delivery.messages import opened as message_opened
 # ---- packing (whitelisted) ------------------------------------------------------------------
 from rx_delivery.rx_delivery.doctype.rx_delivery.rx_delivery import mark_checked, mark_packed
 
+# ---- reports (rx_ui's Reports workspace: how each rx_delivery report is shown) -------------
+from rx_delivery.report_defs import report_definitions
+
 # ---- trips ----------------------------------------------------------------------------------
 from rx_delivery.trips import heal_cancelled, make_trip
