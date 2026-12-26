@@ -44,6 +44,9 @@ doc_events = {
 
 # the Deliver button on the POS Next screen (rx_setup loads it while Delivery is switched on)
 rx_pos_include_js = ["/assets/rx_delivery/js/rx_delivery_pos.js"]
+# the delivery details the till sends with a sale (rx_delivery_pos.js), kept through POS Next's
+# field allowlist by rx_setup (rx_setup.pos_fields)
+rx_pos_invoice_fields = ["rx_delivery_info"]
 
 # WhatsApp links: the country code for local numbers
 boot_session = "rx_delivery.pos.boot_session"
